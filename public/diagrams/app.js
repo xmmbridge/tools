@@ -1,8 +1,8 @@
 {
-const $ = i => document.getElementById(i), KEY = 'diagram-style-1', SEATS = 'NESW', SCALE = 4;
-const OPTS = {size: 11, font: 'calibri', suits: 'two', paper: 'white', show: 'NESW', compass: true, info: true, label: false, points: false, contract: false, auction: false, bold: false, spaced: false};
+const $ = i => document.getElementById(i), KEY = 'diagram-style-2', SEATS = 'NESW', SCALE = 4;
+const OPTS = {size: 11, font: 'calibri', suits: 'two', paper: 'white', show: 'NESW', compass: true, info: true, label: false, points: false, contract: false, auction: false, bold: true, spaced: false};
 const EXAMPLE = '[Board "3"]\n[Dealer "S"]\n[Vulnerable "EW"]\n[Deal "N:6.KQJT4.Q9.K9852 A95.A32.AJ84.QJ6 K43.97.6532.AT74 QJT872.865.KT7.3"]\n[Auction "S"]\nPass Pass 1H 1NT\nPass 2H Pass 2S\nPass 3S Pass 4S\nPass Pass Pass\n[Play "S"]\nH9';
-let o = {...OPTS}, boards = [], cur = 0, tt; try { o = {...o, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) {}
+let o = {...OPTS}, boards = [], cur = 0, tt; try { const old = JSON.parse(localStorage.getItem('diagram-style-1') || '{}'); delete old.bold; o = {...o, ...old, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) {}
 const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); }, say = m => { $('msg').textContent = m; }, show = c => '♠♥♦♣'['SHDC'.indexOf(c[0])] + c[1];
 
 function problems(b) {
