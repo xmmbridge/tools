@@ -6,6 +6,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | --- | --- |
 | `public/index.html` | Home page, with one card per tool |
 | `public/synrey/` | Synrey to LIN converter |
+| `public/suits/` | Suit combination solver |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -26,6 +27,14 @@ The security headers also block loading from, or sending to, other websites. A t
 Videos are read in the browser and never uploaded. Hands are saved in that browser only.
 
 It was built from one portrait phone recording. Minor-suit bids, bids from the 5 level up, doubles and redoubles have only been tested on mock-ups.
+
+## Suit combination solver
+
+- `solver.js` finds the best plan against best defence, for a target or for most tricks on average. The comment at the top explains the method.
+- `worker.js` runs it in the background and turns plans into plays.
+- `app.js` runs the page. A link such as `/suits/#AJT-432` opens that holding.
+
+Checked with `node tests/suits.js`, which plays plans against every layout and defence.
 
 ## Run it locally
 
