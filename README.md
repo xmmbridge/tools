@@ -7,8 +7,10 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/index.html` | Home page, with one card per tool |
 | `public/synrey/` | Synrey to LIN converter |
 | `public/suits/` | Suit combination solver |
+| `public/trainer/` | Suit combination trainer |
 | `public/diagrams/` | Hand diagram maker |
 | `public/pbn/` | PBN editor |
+| `public/timer/` | Teammatch timer |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -41,6 +43,14 @@ It was built from one portrait phone recording. Minor-suit bids, bids from the 5
 
 Checked with `node tests/suits.js`, which plays plans against every layout and defence.
 
+## Suit combination trainer
+
+- `engine.js` plays one suit against the student, using `suits/solver.js`. The hidden cards depend on the student's play: a best line always makes the target and any worse line always fails. The comment at the top explains how. Check it with `node tests/trainer.js`.
+- `questions.js` holds the questions, as dummy, declarer and target. `node scripts/trainer-questions.js` picks a new set.
+- `app.js` runs the page. Progress (`log`, `recent`) is saved in the browser and never sent anywhere. A link such as `/trainer/#AJT2/543/2` opens that question.
+
+The lead stays with the hand that won the last trick. The side entry button moves it, as often as the student likes.
+
 ## Hand diagram maker
 
 - `formats.js` reads and writes PBN, LIN and BBO hand links.
@@ -51,9 +61,19 @@ Checked with `node tests/suits.js`, which plays plans against every layout and d
 ## PBN editor
 
 - `pbn.js` cuts a file into boards and tags but keeps every character, so only edited parts change. Keep it that way: check with `node tests/pbn.js`.
+- `extras.js` handles card play, turning boards and LIN files. Check it with `node tests/extras.js`.
+- Diagram pictures use `diagrams/draw.js` and its saved style, so they match the Hand diagram maker.
 - `app.js` runs the page. It uses `diagrams/formats.js` to work out declarer from the auction.
 - `dd-worker.js` runs the double-dummy solver in the background. `dds.js` is the npm package `bridge-dds` 1.4.0, bundled with esbuild (Apache License 2.0). It needs `'wasm-unsafe-eval'` in the security headers.
 - Changing a hand removes stored double-dummy results, because they belong to the old cards.
+
+## Teammatch timer
+
+- `progress.js` turns a Bridgemate `.bws` file into results per table, and works out the lights. Check it with `node tests/timer.js`.
+- `mdb.js` opens the file, which is a Microsoft Access database. It is the npm package `mdb-reader` 4.0.0, bundled with esbuild. Licences are in `mdb-LICENSES.txt`.
+- `app.js` runs the page. It re-reads the file every 3 seconds, which needs Chrome or Edge on a computer. Other browsers get a plain timer.
+
+Times one round. Never commit a real `.bws` file, because it holds players' names.
 
 ## Run it locally
 

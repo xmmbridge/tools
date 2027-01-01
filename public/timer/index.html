@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teammatch timer | xmmbridge tools</title>
+<meta name="description" content="A big countdown for a team match, with a live progress bar for each table from your Bridgemate file.">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;background:#10291d;color:#fff;color-scheme:dark;font:16px/1.5 Archivo,system-ui,sans-serif}
+button,input{font:inherit}button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#2f5f48;color:#fff;font-weight:600;cursor:pointer}:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}.go{background:#ffd34d;color:#221b00}button:disabled{opacity:.55;cursor:default}
+/* set-up */
+#setup{max-width:620px;margin:auto;padding:12px 16px 40px}#home{color:#fff;min-height:44px;display:inline-flex;align-items:center}h1{font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:800;margin:4px 0 8px}h2{font-size:19px;font-weight:800;margin:0 0 6px}p{margin:0;color:#d5e0d5}
+.box{background:#1c4030;border-radius:12px;padding:16px;margin-top:16px;display:grid;gap:12px;justify-items:start}.nums{display:flex;flex-wrap:wrap;gap:12px 24px}.nums label{display:grid;gap:4px;font-weight:600}.nums input{width:110px;min-height:48px;border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#16211b;color-scheme:light;font-size:22px;font-weight:800}
+#tabs{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 22px}#tabs legend{padding:0;font-weight:600}#tabs label{display:flex;gap:8px;align-items:center;min-height:44px}#tabs input{width:22px;height:22px;accent-color:#ffd34d}#msg{color:#ffd34d}#msg:empty{display:none}.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.acts .go{font-size:20px;padding:12px 32px}
+/* the big screen */
+#screen{height:100dvh;container-type:size;position:relative;overflow:hidden}#in{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:3.4cqh 3cqw 4.4cqh}
+.top{display:flex;justify-content:space-between;gap:16px;font-weight:600;font-size:max(14px,3.3cqh);color:#cfe0d6}#note{color:#ffd34d;text-align:center;font-size:.8em}#note button{background:#ffd34d;color:#221b00;min-height:36px;padding:4px 14px}#end{text-align:right}
+#clock{font-weight:800;font-size:min(25cqw,50cqh);line-height:.78;text-align:center;display:flex;justify-content:center}#clock i{font-style:normal;width:.62em;text-align:center}#clock i.p{width:.3em}#clock.soon{color:#ffc52e}#clock.over{color:#ff6b6b}#clock.held{opacity:.5}
+#under{text-align:center;font-weight:600;font-size:max(16px,4.4cqh);line-height:1.15;min-height:1.15em}#under span{display:block;font-weight:800;font-size:min(.95em,2.25cqw);color:#ffd34d;margin-top:1.3cqh}#under em{font-style:normal;color:#fff;font-weight:600;margin-right:.6em}
+#rows{--h:min(5.3cqh,calc(30cqh/var(--n,4) - 1cqh));display:grid;grid-auto-rows:var(--h);gap:min(1.5cqh,calc(var(--h)*.28))}.row{display:grid;grid-template-columns:18cqw minmax(0,1fr) 19cqw;gap:1.2cqw;align-items:center;background:#1c4030;border-radius:1cqh;padding:0 1.3cqw;transition:background .3s}
+.nm,.st{font-weight:800;font-size:min(calc(var(--h)*.62),1.9cqw);line-height:1;white-space:nowrap}.st{text-align:right}.nm small{font-weight:600;font-size:.78em;margin-left:.8em;color:#cfe0d6}
+.tr{position:relative;height:52%;display:flex;gap:3px}.tr b{flex:1;background:#0b1e15;border-radius:3px}.tr b.d{background:#63ba3c}.mk{position:absolute;top:-28%;bottom:-28%;width:max(5px,.36cqw);margin-left:calc(max(5px,.36cqw)/-2);background:#fff;border-radius:3px;box-shadow:0 0 0 3px #10291d}
+.ok .st{color:#8ee06a}.slow .st{color:#ffc52e}.slow .tr b.d{background:#ffc52e}.late{background:#c8102e}.late .nm small{color:#fff}.late .tr b{background:#7d0a1d}.late .tr b.d{background:#fff}.late .mk{background:#ffd34d;box-shadow:0 0 0 3px #7d0a1d}
+.big #rows{display:none}.big #clock{font-size:min(25.5cqw,80cqh)}
+#bar{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 12px;background:#0b1e15;transition:transform .25s,visibility .25s}#bar.off{transform:translateY(-101%);visibility:hidden}.idle{cursor:none}
+@media(max-width:700px){#screen{height:auto;min-height:100dvh;container-type:normal;overflow:visible}#in{display:block;padding:16px 12px 24px}.top{font-size:14px;flex-wrap:wrap}#note{order:3;flex-basis:100%;font-size:14px}#clock,.big #clock{font-size:25vw;margin:30px 0 26px}#under{font-size:18px;margin-bottom:24px}#under span{font-size:17px;margin-top:8px}#rows{--h:82px;gap:10px}.row{grid-template-columns:1fr auto;grid-template-rows:auto 28px;align-content:center;row-gap:10px;padding:0 12px;border-radius:10px}.tr{grid-row:2;grid-column:1/-1;height:100%;gap:2px}.nm,.st{font-size:18px}.mk{width:4px;margin-left:-2px;top:-14%;bottom:-14%}#bar,#bar.off{position:static;transform:none;visibility:visible;padding-block:8px}.idle{cursor:auto}}
+@media(prefers-reduced-motion:reduce){.row,#bar{transition:none}}
+</style></head><body>
+<main id="setup"><a id="home" href="/">← All tools</a><h1>Teammatch timer</h1><p>A big countdown for the room, with a progress bar for each table from your Bridgemate file.</p>
+<div class="box"><h2>Bridgemate file (optional)</h2><p id="ftext"></p><button id="pick">Choose the .bws file</button><p id="msg" role="status"></p><fieldset id="tabs" hidden><legend>Tables playing</legend></fieldset></div>
+<div class="box"><div class="nums"><label>Minutes per board<input id="mpb" type="number" inputmode="decimal" min="1" max="30" step="0.5"></label><label id="nbl">Boards in the match<input id="nb" type="number" inputmode="numeric" min="1" max="40"></label></div><p id="sum"></p></div>
+<div class="acts"><button id="start" class="go">Start</button><button id="endm" hidden>End this match</button></div></main>
+<div id="screen" hidden><div id="in"><div class="top"><span>Teammatch timer</span><span id="note"></span><span id="end"></span></div><div id="clock" role="timer"></div><div id="under"></div><div id="rows"></div></div>
+<div id="bar" role="toolbar" aria-label="Timer controls"><button id="pause">Pause</button><button id="less">−1 min</button><button id="more">+1 min</button><button id="big" aria-pressed="false">Clock only</button><button id="snd">Sound on</button><button id="fs">Full screen</button><button id="set">Settings</button></div></div>
+<script src="mdb.js"></script><script src="progress.js"></script><script src="app.js"></script>
+</body></html>

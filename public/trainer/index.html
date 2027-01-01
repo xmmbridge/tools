@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suit combination trainer | xmmbridge tools</title>
+<meta name="description" content="Play one suit at a time against defenders who punish the wrong line.">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+:root{--bg:#1c4631;--deep:#123324;--ink:#f5f3ea;--soft:#c3d3c4;--go:#ffd34d;--line:#3b6a50}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+header>div,main{max-width:1080px;margin:auto;padding-inline:16px}header{background:var(--deep);padding:6px 0 12px}
+a{color:var(--ink)}#home{min-height:40px;display:inline-flex;align-items:center}h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;font-weight:800;margin:0 0 10px}h2{font-size:22px;line-height:1.2;font-weight:800;margin:0}p{margin:0;max-width:60ch}
+button,input,select{font:inherit}button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--line);color:var(--ink);font-weight:600;cursor:pointer}button:disabled{cursor:default;opacity:.45}:focus-visible{outline:3px solid var(--go);outline-offset:2px}.main{background:var(--go);color:#221b00}
+#lv{display:flex;gap:6px}#lv button{display:grid;line-height:1.15;padding:5px 14px}#lv small{font-weight:400;font-size:13px}#lv [aria-pressed=true]{background:var(--go);color:#221b00}
+main{padding-block:14px 32px;display:grid;gap:16px}#goal{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}#goal b{font-size:clamp(22px,3vw,28px);font-weight:800}#goal span{color:var(--soft)}
+#table{background:var(--deep);border-radius:14px;padding:14px 10px;display:grid;gap:10px;justify-items:center}.who{font-size:14px;color:var(--soft);text-align:center;margin-bottom:5px}.on .who{color:var(--go);font-weight:600}
+.hand{display:flex;justify-content:center;gap:5px;min-height:64px}.c{width:46px;height:64px;min-height:0;padding:0;border-radius:6px;background:#fff;color:#16211b;font-weight:800;font-size:25px;line-height:1;display:grid;place-content:center;gap:3px;justify-items:center;opacity:1}.c small{font-size:17px;font-weight:400}
+.hand button.c:disabled{background:#b9c6bd;opacity:1}.hand button.c:not(:disabled):hover{transform:translateY(-4px)}.void{align-self:center;color:var(--soft)}
+#mid{display:grid;grid-template-columns:70px 54px 70px;grid-template-areas:". n ." "w . e" ". s .";gap:4px 12px;justify-items:center;align-items:center;min-height:200px}#mid>div{display:grid;justify-items:center;font-size:14px;color:var(--soft)}#mid .c{width:42px;height:58px;font-size:23px}#mid .win{outline:3px solid var(--go)}#mid .red{color:#c8102e}
+#say{text-align:center;font-weight:600;font-size:18px;min-height:1.45em}#hn,#hs{display:grid;justify-items:center;width:100%}.cross{background:var(--go);color:#221b00;width:100%;max-width:330px;padding-inline:8px;white-space:nowrap}#cn{margin-top:10px}#cs{margin-bottom:10px}.cross.off{visibility:hidden}
+#res{display:grid;gap:12px;align-content:start}#res h2.y{color:#9fe67f}#res h2.n{color:#ffb3ab}.odds{display:flex;gap:10px}.odds div{flex:1;background:var(--deep);border-radius:10px;padding:10px 14px}.odds b{display:block;font-size:26px;font-weight:800}.acts{display:flex;flex-wrap:wrap;gap:8px}.acts a{min-height:44px;display:inline-flex;align-items:center;padding-inline:6px}
+ol{margin:0;padding-left:24px;display:grid;gap:6px}#prog{border-top:2px solid var(--line);padding-top:12px}#pbox{display:grid;gap:12px;justify-items:start;padding-top:4px}#pbox table{border-collapse:collapse;width:100%;max-width:560px}#pbox th,#pbox td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}#pbox th:first-child{text-align:left}#pbox thead th{font-size:14px;color:var(--soft);font-weight:600;line-height:1.2;vertical-align:bottom}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline}#own form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;padding-top:6px}#own label{display:grid;gap:4px;font-size:15px}#own input{width:170px;min-height:46px;border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#16211b;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.06em;color-scheme:light}#own #ot{width:90px}#err{color:var(--go);flex-basis:100%}#err:empty{display:none}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1fr) 380px;column-gap:28px}#goal,#prog,#own{grid-column:1/-1}#table{padding:18px}.hand{min-height:78px}.hand .c{width:56px;height:78px;font-size:30px}.hand .c small{font-size:20px}header>div{display:grid;grid-template-columns:1fr auto;align-items:end}#home{grid-column:1/-1}h1{margin:0}}
+@media(max-width:420px){.hand{gap:3px}.c{width:42px;height:60px}}
+@media(prefers-reduced-motion:no-preference){.hand button.c{transition:transform .12s}}
+</style></head><body>
+<header><div><a id="home" href="/">← All tools</a><h1>Suit combination trainer</h1><div id="lv" role="group" aria-label="Level"></div></div></header>
+<main><div id="goal"><b id="need"></b><span id="won"></span></div>
+<div id="table"><div id="hn"><div class="who">Dummy</div><div class="hand"></div><button class="cross" id="cn">↑ Go to dummy with a side entry</button></div><div id="mid"></div><div id="hs"><button class="cross" id="cs">↓ Go back to declarer with a side entry</button><div class="hand"></div><div class="who" style="margin:5px 0 0">You (declarer)</div></div><p id="say" role="status"></p></div>
+<div id="res"></div>
+<details id="prog"><summary>Your progress</summary><div id="pbox"></div></details>
+<details id="own"><summary>Make your own question</summary><form id="of"><label>Dummy<input id="on" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AJT2"></label><label>Declarer<input id="os" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="543"></label><label>Tricks needed<input id="ot" type="number" inputmode="numeric" min="1" max="13"></label><button>Play it</button><p id="err" role="status"></p></form></details></main>
+<script src="../suits/solver.js"></script><script src="engine.js"></script><script src="questions.js"></script><script src="app.js"></script>
+</body></html>

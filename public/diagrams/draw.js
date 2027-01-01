@@ -20,7 +20,7 @@ const Draw = (() => {
     const lab = o.label || o.points, hh = lh * 4 + (lab ? lh * .92 : 0), side = two('W') || two('E'), pad = px * .5;
     // text with suit symbols in it, as pieces: [text] or {suit}
     const rich = t => t.split(/([♠♥♦♣])/).filter(Boolean).map(x => '♠♥♦♣'.includes(x) ? {s: 'SHDC'['♠♥♦♣'.indexOf(x)]} : x), richW = (t, w, k = 1) => rich(t).reduce((a, x) => a + (x.s ? px * k * .84 : width(x, w, k)), 0);
-    const sym = {S: '♠', H: '♥', D: '♦', C: '♣', N: 'NT'}, con = Formats.contract(b), info = [], foot = [];
+    const sym = {S: '♠', H: '♥', D: '♦', C: '♣', N: 'NT'}, con = Formats.contract(b) || b.contract, info = [], foot = [];
     if (o.info) { if (b.board) info.push('Board ' + b.board); if (b.dealer) info.push('Dealer ' + NAME[b.dealer]); if (b.vul) info.push(VUL[b.vul]); }
     if (o.contract && con) foot.push(`${con.level}${sym[con.strain]}${{X: ' doubled', XX: ' redoubled'}[con.dbl] || ''} by ${NAME[con.by]}`); if (o.contract && b.lead) foot.push(`${foot.length ? 'Lead' : 'Lead:'} ${sym[b.lead[0]]}${b.lead[1]}`);
     const footT = foot.join('. '), cols = ['W', 'N', 'E', 'S'], calls = o.auction && b.calls.length ? b.calls : [], shift = Math.max(0, cols.indexOf(b.dealer)), aRows = calls.length ? Math.ceil((calls.length + shift) / 4) + 1 : 0, aw = px * 3.1;
@@ -49,5 +49,10 @@ const Draw = (() => {
     const blob = await new Promise(r => cv.toBlob(r, 'image/png')), a = new Uint8Array(await blob.arrayBuffer()), ppm = Math.round(96 * scale / .0254), c = new Uint8Array(21), v = new DataView(c.buffer); v.setUint32(0, 9); c.set([112, 72, 89, 115], 4); v.setUint32(8, ppm); v.setUint32(12, ppm); c[16] = 1;
     let crc = -1; for (let i = 4; i < 17; i++) { crc ^= c[i]; for (let k = 0; k < 8; k++) crc = crc & 1 ? (crc >>> 1) ^ 0xEDB88320 : crc >>> 1; } v.setUint32(17, ~crc >>> 0); return new Blob([a.slice(0, 33), c, a.slice(33)], {type: 'image/png'});
   }
-  return {render, png, hcp, NAME, VUL};
+  // The style is remembered once and shared by every tool on the site
+  const KEY = 'diagram-style-2', OPTS = {size: 11, font: 'calibri', suits: 'two', paper: 'white', show: 'NESW', compass: true, info: true, label: false, points: false, contract: false, auction: false, bold: true, spaced: false};
+  const readStyle = k => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } };
+  function loadStyle() { const old = readStyle('diagram-style-1'); delete old.bold; return {...OPTS, ...old, ...readStyle(KEY)}; }
+  function saveStyle(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  return {render, png, hcp, NAME, VUL, OPTS, loadStyle, saveStyle};
 })();
