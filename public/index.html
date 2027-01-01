@@ -8,55 +8,31 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6d3ef,#2b1024);--ink:light-dark(#3a0a2a,#fbe6f6);--link:light-dark(#8d1160,#f3b6e5);--felt:#1c4631;--deep:#123324}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif}
-.in{width:100%;max-width:1040px;margin:auto;padding-inline:16px}
+.in{width:100%;max-width:1240px;margin:auto;padding-inline:16px}
 .top{background:#fff}.top .in{padding-block:16px}.top img{display:block;width:min(230px,60vw);height:auto}
-main{flex:1;padding-block:clamp(28px,6vw,60px)}
-h1{font-size:clamp(36px,8vw,52px);line-height:1.05;font-weight:800;margin:0 0 24px}
-h2{font-size:clamp(25px,5vw,32px);line-height:1.1;font-weight:800;margin:0 0 10px}p{margin:0}
-ul{list-style:none;margin:0;padding:0;display:grid;gap:20px}
-.tool{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));background:var(--felt);color:#f5f3ea;border-radius:14px;overflow:hidden;text-decoration:none}
-.tool svg{display:block;width:100%;height:100%;max-height:280px;background:var(--deep)}
-.txt{padding:clamp(20px,4vw,36px);align-self:center}.txt b{display:inline-flex;align-items:center;min-height:44px;margin-top:18px;padding:0 20px;border-radius:8px;background:#ffd34d;color:#221b00;font-weight:600}
-.tool:hover b{background:#ffe081}a:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+main{flex:1;padding-block:clamp(20px,3vw,36px)}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:800;margin:0 0 18px}
+section{padding-block:18px 22px;border-top:2px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+h2{font-size:22px;line-height:1.2;font-weight:800;margin:0 0 12px}h3{font-size:19px;line-height:1.2;font-weight:800;margin:0 0 4px}p{margin:0;font-size:15px;line-height:1.4;color:#d5e0d5}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}li{display:grid}
+.tool{display:grid;grid-template-columns:92px 1fr;background:var(--felt);color:#f5f3ea;border-radius:12px;overflow:hidden;text-decoration:none}
+.tool svg{display:block;width:92px;height:100%;min-height:92px;padding:8px;background:var(--deep)}.tool div{padding:12px 14px;align-self:center}
+.tool:hover{background:#265a40}a:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+@media(min-width:620px){ul{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){section{display:grid;grid-template-columns:180px 1fr;gap:24px;padding-block:24px 28px}ul{grid-template-columns:repeat(3,1fr);gap:16px}.tool{grid-template-columns:84px 1fr}.tool svg{width:84px}}
 footer .in{display:flex;flex-wrap:wrap;gap:4px 24px;padding-block:16px 28px}footer a{color:var(--link);min-height:44px;display:inline-flex;align-items:center}
 </style></head><body>
 <header class="top"><div class="in"><a href="https://xmmbridge.club"><img src="/shared/logo.webp" width="1040" height="420" alt="xmmbridge club"></a></div></header>
 <main class="in">
 <h1>Bridge tools</h1>
-<ul>
-<!-- One <li> per tool. Copy this block to add another. -->
-<li><a class="tool" href="/synrey/">
-<svg viewBox="0 0 480 260" aria-hidden="true" font-family="Archivo,sans-serif" font-weight="800">
-<rect x="54" y="26" width="116" height="234" rx="16" fill="#0a0f0c"/><rect x="61" y="40" width="102" height="220" fill="#2d4a0a"/>
-<g fill="#fff" stroke="#9aa59d"><rect x="80" y="52" width="26" height="40" rx="3"/><rect x="90" y="52" width="26" height="40" rx="3"/><rect x="100" y="52" width="26" height="40" rx="3"/><rect x="110" y="52" width="26" height="40" rx="3"/></g>
-<rect x="76" y="112" width="72" height="72" fill="#203305"/><rect x="99" y="126" width="26" height="40" rx="3" fill="#fff"/><text x="112" y="154" font-size="22" text-anchor="middle" fill="#d3122f">♥</text>
-<g font-size="15"><text x="83" y="68" fill="#16211b">♠</text><text x="93" y="68" fill="#d3122f">♥</text><text x="103" y="68" fill="#16211b">♣</text><text x="118" y="76" fill="#d3122f">♦</text></g>
-<g fill="#fff" stroke="#9aa59d"><rect x="80" y="206" width="26" height="40" rx="3"/><rect x="90" y="206" width="26" height="40" rx="3"/><rect x="100" y="206" width="26" height="40" rx="3"/><rect x="110" y="206" width="26" height="40" rx="3"/></g>
-<path d="M192 140h44m-14-14 14 14-14 14" fill="none" stroke="#ffd34d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="260" y="52" width="176" height="176" rx="10" fill="#fff"/><g font-size="21" fill="#16211b"><text x="280" y="92">♠ A 9 5</text><text x="280" y="126"><tspan fill="#d3122f">♥</tspan> A 3 2</text><text x="280" y="160"><tspan fill="#d3122f">♦</tspan> A J 8 4</text><text x="280" y="194">♣ Q J 6</text></g>
-<rect x="382" y="66" width="42" height="26" rx="6" fill="#ffd34d"/><text x="403" y="85" font-size="16" text-anchor="middle" fill="#221b00">LIN</text>
-</svg>
-<div class="txt"><h2>Synrey to LIN</h2><p>Turn a screen recording of a Synrey hand into a BBO movie, with the deal, auction and play. The video stays on your device.</p><b>Open the converter</b></div>
-</a></li>
-<li><a class="tool" href="/suits/">
-<svg viewBox="0 0 480 260" aria-hidden="true" font-family="Archivo,sans-serif" font-weight="800">
-<g fill="#fff" stroke="#9aa59d"><rect x="50" y="26" width="58" height="82" rx="6"/><rect x="84" y="26" width="58" height="82" rx="6"/><rect x="118" y="26" width="58" height="82" rx="6"/><rect x="50" y="152" width="58" height="82" rx="6"/><rect x="84" y="152" width="58" height="82" rx="6"/><rect x="118" y="152" width="58" height="82" rx="6"/></g>
-<g font-size="24" fill="#16211b"><text x="57" y="52">A</text><text x="91" y="52">J</text><text x="126" y="52">T</text><text x="57" y="178">4</text><text x="91" y="178">3</text><text x="125" y="178">2</text></g><g font-size="34" fill="#16211b"><text x="142" y="94">♠</text><text x="142" y="220">♠</text></g>
-<g font-size="22" fill="#f5f3ea"><text x="226" y="60">2 tricks</text><text x="226" y="142">3 tricks</text><text x="438" y="60" text-anchor="end">76%</text><text x="438" y="142" text-anchor="end">0%</text></g>
-<g fill="#3b6a50"><rect x="226" y="74" width="212" height="20" rx="10"/><rect x="226" y="156" width="212" height="20" rx="10"/></g><rect x="226" y="74" width="161" height="20" rx="10" fill="#ffd34d"/>
-</svg>
-<div class="txt"><h2>Suit combination solver</h2><p>Enter two holdings to see the best way to play the suit, with exact odds and a trick-by-trick guide.</p><b>Open the solver</b></div>
-</a></li>
-<li><a class="tool" href="/diagrams/">
-<svg viewBox="0 0 480 260" aria-hidden="true" font-family="Archivo,sans-serif" font-weight="800">
-<rect x="70" y="22" width="340" height="216" rx="12" fill="#fff"/><g font-size="15" fill="#16211b"><text x="206" y="50">♠ 6</text><text x="206" y="68"><tspan fill="#d3122f">♥</tspan> KQJT4</text><text x="206" y="86"><tspan fill="#d3122f">♦</tspan> Q9</text><text x="206" y="104">♣ K9852</text>
-<text x="92" y="118">♠ QJT872</text><text x="92" y="136"><tspan fill="#d3122f">♥</tspan> 865</text><text x="92" y="154"><tspan fill="#d3122f">♦</tspan> KT7</text><text x="92" y="172">♣ 3</text><text x="318" y="118">♠ A95</text><text x="318" y="136"><tspan fill="#d3122f">♥</tspan> A32</text><text x="318" y="154"><tspan fill="#d3122f">♦</tspan> AJ84</text><text x="318" y="172">♣ QJ6</text>
-<text x="206" y="194">♠ K43</text><text x="206" y="212"><tspan fill="#d3122f">♥</tspan> 97</text><text x="206" y="230"><tspan fill="#d3122f">♦</tspan> 6532</text></g>
-<rect x="206" y="114" width="62" height="62" rx="9" fill="#24161f"/><g font-size="12" fill="#fff" text-anchor="middle"><text x="237" y="129">N</text><text x="237" y="171">S</text><text x="217" y="150">W</text><text x="257" y="150">E</text></g>
-</svg>
-<div class="txt"><h2>Hand diagram maker</h2><p>Paste PBN, LIN or a screenshot and get a clean diagram, always in the same style, for slides and notes.</p><b>Make a diagram</b></div>
-</a></li>
-</ul>
+<!-- Tools are grouped by job. To add one, copy an <li> into the right group. Groups planned for later: Run a session, Practice. -->
+<section><h2>Hands and files</h2><ul>
+<li><a class="tool" href="/synrey/"><svg viewBox="0 0 120 120" aria-hidden="true" font-family="Archivo,sans-serif" font-weight="800"><rect x="10" y="8" width="56" height="104" rx="9" fill="#070b09"/><rect x="15" y="17" width="46" height="86" fill="#39590f"/><g fill="#fff" stroke="#9aa59d"><rect x="22" y="22" width="14" height="20" rx="2"/><rect x="28" y="22" width="14" height="20" rx="2"/><rect x="34" y="22" width="14" height="20" rx="2"/><rect x="22" y="78" width="14" height="20" rx="2"/><rect x="28" y="78" width="14" height="20" rx="2"/><rect x="34" y="78" width="14" height="20" rx="2"/></g><text x="38" y="67" font-size="20" text-anchor="middle" fill="#fff">♥</text><rect x="54" y="44" width="60" height="32" rx="7" fill="#ffd34d"/><text x="84" y="67" font-size="21" text-anchor="middle" fill="#221b00">LIN</text></svg><div><h3>Synrey to LIN</h3><p>Turn a Synrey screen recording into a BBO movie.</p></div></a></li>
+<li><a class="tool" href="/diagrams/"><svg viewBox="0 0 120 120" aria-hidden="true" font-family="Archivo,sans-serif" font-weight="800"><rect x="4" y="4" width="112" height="112" rx="9" fill="#fff"/><rect x="46" y="48" width="27" height="27" rx="5" fill="#24161f"/><g font-size="10"><text x="44" y="16" fill="#16211b">♠</text><rect x="56" y="11" width="14" height="4" rx="2" fill="#9aa59d"/><text x="44" y="25.5" fill="#d3122f">♥</text><rect x="56" y="20.5" width="18" height="4" rx="2" fill="#9aa59d"/><text x="44" y="35" fill="#d3122f">♦</text><rect x="56" y="30" width="10" height="4" rx="2" fill="#9aa59d"/><text x="44" y="44.5" fill="#16211b">♣</text><rect x="56" y="39.5" width="16" height="4" rx="2" fill="#9aa59d"/><text x="9" y="51" fill="#16211b">♠</text><rect x="21" y="46" width="14" height="4" rx="2" fill="#9aa59d"/><text x="9" y="60.5" fill="#d3122f">♥</text><rect x="21" y="55.5" width="18" height="4" rx="2" fill="#9aa59d"/><text x="9" y="70" fill="#d3122f">♦</text><rect x="21" y="65" width="10" height="4" rx="2" fill="#9aa59d"/><text x="9" y="79.5" fill="#16211b">♣</text><rect x="21" y="74.5" width="16" height="4" rx="2" fill="#9aa59d"/><text x="80" y="51" fill="#16211b">♠</text><rect x="92" y="46" width="14" height="4" rx="2" fill="#9aa59d"/><text x="80" y="60.5" fill="#d3122f">♥</text><rect x="92" y="55.5" width="18" height="4" rx="2" fill="#9aa59d"/><text x="80" y="70" fill="#d3122f">♦</text><rect x="92" y="65" width="10" height="4" rx="2" fill="#9aa59d"/><text x="80" y="79.5" fill="#16211b">♣</text><rect x="92" y="74.5" width="16" height="4" rx="2" fill="#9aa59d"/><text x="44" y="84" fill="#16211b">♠</text><rect x="56" y="79" width="14" height="4" rx="2" fill="#9aa59d"/><text x="44" y="93.5" fill="#d3122f">♥</text><rect x="56" y="88.5" width="18" height="4" rx="2" fill="#9aa59d"/><text x="44" y="103" fill="#d3122f">♦</text><rect x="56" y="98" width="10" height="4" rx="2" fill="#9aa59d"/><text x="44" y="112.5" fill="#16211b">♣</text><rect x="56" y="107.5" width="16" height="4" rx="2" fill="#9aa59d"/></g></svg><div><h3>Hand diagram maker</h3><p>PBN, LIN or a screenshot into one clean style.</p></div></a></li>
+</ul></section>
+<section><h2>Card play</h2><ul>
+<li><a class="tool" href="/suits/"><svg viewBox="0 0 120 120" aria-hidden="true" font-family="Archivo,sans-serif" font-weight="800"><g fill="#fff" stroke="#9aa59d"><rect x="8" y="8" width="40" height="56" rx="5"/><rect x="36" y="8" width="40" height="56" rx="5"/><rect x="64" y="8" width="40" height="56" rx="5"/></g><g font-size="22" fill="#16211b"><text x="13" y="29">A</text><text x="42" y="29">J</text><text x="70" y="29">T</text></g><text x="80" y="56" font-size="22" fill="#16211b">♠</text><rect x="8" y="88" width="104" height="18" rx="9" fill="#3b6a50"/><rect x="8" y="88" width="79" height="18" rx="9" fill="#ffd34d"/></svg><div><h3>Suit combination solver</h3><p>The best way to play a suit, with exact odds.</p></div></a></li>
+</ul></section>
 </main>
 <footer><nav class="in" aria-label="More from xmmbridge"><a href="https://xmmbridge.club">Club site</a><a href="https://results.xmmbridge.club">Results</a><a href="https://quiz.xmmbridge.club">Bidding quiz</a></nav></footer>
 </body></html>
