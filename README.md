@@ -8,6 +8,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/synrey/` | Synrey to LIN converter |
 | `public/suits/` | Suit combination solver |
 | `public/diagrams/` | Hand diagram maker |
+| `public/pbn/` | PBN editor |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -46,6 +47,12 @@ Checked with `node tests/suits.js`, which plays plans against every layout and d
 - `reader.js` reads printed diagrams from pictures, using the small character model in `model.js`. Synrey replay screens go to the converter's engine instead.
 - `draw.js` draws the diagram. To change the house style, edit the sizes and colours there.
 - `app.js` runs the page. Style choices are saved in the browser.
+
+## PBN editor
+
+- `pbn.js` cuts a file into boards and tags but keeps every character, so only edited parts change. Keep it that way: check with `node tests/pbn.js`.
+- `app.js` runs the page. It uses `diagrams/formats.js` to work out declarer from the auction.
+- Changing a hand removes stored double-dummy results, because they belong to the old cards.
 
 ## Run it locally
 

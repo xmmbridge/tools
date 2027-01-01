@@ -1,0 +1,100 @@
+{
+const $ = i => document.getElementById(i), P = PBN, KEY = 'pbn-editor-1', NAME = {N: 'North', E: 'East', S: 'South', W: 'West'}, SYM = '♠♥♦♣', SUIT = 'SHDC', CALLSYM = {S: '♠', H: '♥', D: '♦', C: '♣', N: 'NT'};
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), red = i => i === 1 || i === 2 ? 'r' : '';
+let doc, cur = 0, file = 'New boards.pbn', enc = 'utf-8', past = [], ahead = [], pick = null, tt;
+const g = () => doc.games[cur], val = n => P.get(doc, cur, n), toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 4500); };
+const vulOf = v => ({none: 'None', love: 'None', '-': 'None', ns: 'NS', ew: 'EW', all: 'All', both: 'All'})[v.trim().toLowerCase()] || '';
+const snap = () => ({text: P.write(doc), cur, file, enc}), restore = s => { doc = P.parse(s.text); file = s.file; enc = s.enc; cur = Math.min(s.cur, doc.games.length - 1); pick = null; draw(); };
+function keep() { try { localStorage.setItem(KEY, JSON.stringify({text: P.write(doc), cur, file, enc})); } catch (e) {} }
+// Every change goes through here, so every change can be undone
+function edit(fn, say) { const was = snap(); fn(); if (P.write(doc) === was.text) { draw(); return; } past.push(was); if (past.length > 200) past.shift(); ahead = []; pick = null; draw(); if (say) toast(say); }
+
+// ---- hands ----
+const full = h => Object.fromEntries([...P.SEATS].map(s => [s, h[s] ? h[s].slice() : ['', '', '', '']])), handsOf = k => P.hands(P.get(doc, k, 'Deal'));
+function check(h) { const where = {}, out = {dup: new Set(), left: ['', '', '', ''], n: {}}; for (const s of P.SEATS) { out.n[s] = 0; (h[s] || []).forEach((t, i) => { for (const c of t) { out.n[s]++; const k = SUIT[i] + c; if (where[k]) out.dup.add(k); where[k] = s; } }); } for (let i = 0; i < 4; i++) for (const c of P.CARDS) if (!where[SUIT[i] + c]) out.left[i] += c; return out; }
+const SOLVED = () => g().tags.filter(t => P.SOLVED.test(t.name)).map(t => t.name);
+function putHands(h, more) { // stored double-dummy results belong to the old cards, so they go
+  const old = SOLVED(); for (const n of old) P.drop(g(), n); for (const s of P.SEATS) if (h[s] && !h[s].join('') && !handsOf(cur)[s]) h[s] = null; P.setHands(doc, g(), h); return old.length ? 'The stored double-dummy results were for the old cards, so they were removed.' : more;
+}
+const remove = (h, s, k) => { const i = SUIT.indexOf(k[0]); h[s][i] = h[s][i].replace(k[1], ''); }, give = (h, s, k) => { h[s][SUIT.indexOf(k[0])] += k[1]; };
+function tap(s, k) { // tap one card, then another, to swap them
+  if (!pick) { pick = {s, k}; return table(); } if (pick.s === s) { pick = pick.k === k ? null : {s, k}; return table(); }
+  const a = pick, h = full(handsOf(cur)); let m; edit(() => { if (a.s) remove(h, a.s, a.k); if (s) remove(h, s, k); if (s) give(h, s, a.k); if (a.s) give(h, a.s, k); m = putHands(h); }); if (m) toast(m);
+}
+function move(s) { const a = pick, h = full(handsOf(cur)); let m; edit(() => { if (a.s) remove(h, a.s, a.k); if (s) give(h, s, a.k); m = putHands(h); }); if (m) toast(m); }
+function table() {
+  const h = handsOf(cur), c = check(h), v = vulOf(val('Vulnerable')), card = (s, k, bad) => `<button class="c ${bad ? 'dup' : ''}" data-s="${s}" data-k="${k}" aria-pressed="${!!pick && pick.s === s && pick.k === k}" aria-label="${s ? NAME[s] + ' ' : ''}${k}">${k[1]}</button>`;
+  const hcp = s => [...(h[s] || []).join('')].reduce((t, x) => t + ({A: 4, K: 3, Q: 2, J: 1}[x] || 0), 0);
+  $('table').innerHTML = [...P.SEATS].map(s => `<div class="hand ${s.toLowerCase()}"><h3><span>${esc(val(NAME[s]).replace(/^\?$/, '') || NAME[s])}</span><span class="${c.n[s] === 13 ? '' : 'bad'}">${c.n[s] === 13 ? hcp(s) + ' pts' : c.n[s] + ' cards'}</span></h3>${[0, 1, 2, 3].map(i => `<div class="suit"><span class="${red(i)}">${SYM[i]}</span>${[...(h[s] ? h[s][i] : '')].map(x => card(s, SUIT[i] + x, c.dup.has(SUIT[i] + x))).join('')}</div>`).join('')}${pick && pick.s !== s ? `<button class="here" data-to="${s}">Move here</button>` : ''}</div>`).join('') + `<div id="mid"><b>${esc(val('Board')) || '–'}</b>Dealer ${esc(val('Dealer')) || '?'}<br>${{None: 'None vul', NS: 'N-S vul', EW: 'E-W vul', All: 'Both vul'}[v] || 'Vul ?'}</div>`;
+  const left = c.left.join('').length; $('tray').hidden = !left && !(pick && pick.s); $('tray').innerHTML = `<h3>${left ? `${left} card${left > 1 ? 's' : ''} not dealt` : 'Not dealt'}</h3>${c.left.map((t, i) => t ? `<div class="suit"><span class="${red(i)}">${SYM[i]}</span>${[...t].map(x => card('', SUIT[i] + x)).join('')}</div>` : '').join('')}${pick && pick.s ? '<button class="here" data-to="">Take out of the deal</button>' : ''}`;
+  const con = val('Contract'), by = val('Declarer'), res = val('Result'); $('top').innerHTML = `<span><b>Board ${esc(val('Board')) || '–'}</b></span><span>${con && !/^(pass|\?)$/i.test(con) ? `<b>${pretty(con)}</b>${NAME[by] ? ' by ' + NAME[by] : ''}${res ? `, ${esc(res)} tricks` : ''}` : /^pass$/i.test(con) ? 'Passed out' : 'No contract yet'}</span>`;
+  $('tip').textContent = pick ? 'Now tap a card in another hand to swap, or choose where to move it.' : 'Tap a card, then a card in another hand, to swap them.'; $('rest').disabled = !left;
+  const w = []; if (c.dup.size) w.push([...c.dup].map(k => SYM[SUIT.indexOf(k[0])] + k[1]).join(' ') + (c.dup.size > 1 ? ' appear' : ' appears') + ' twice.'); const bid = auctionOf(), e = bid.calls.length && legal(bid.calls); if (e) w.push(e); if (bid.odd.length) w.push(`Part of the auction wasn't understood: ${bid.odd.slice(0, 4).join(' ')}.`); const p = playFits(h); if (p) w.push(p);
+  const std = P.fresh(parseInt(val('Board')) || 0); if (parseInt(val('Board')) && (val('Dealer') !== std.Dealer || v !== std.Vulnerable)) w.push(`Dealer and vulnerability aren't the usual ones for board ${esc(val('Board'))}.`); $('msg').textContent = w.join(' ');
+}
+const pretty = t => esc(t).replace(/^([1-7])(NT|[SHDC])/i, (m, a, b) => a + (b.length > 1 ? 'NT' : `<span class="${/[HD]/i.test(b) ? 'r' : ''}">${CALLSYM[b.toUpperCase()]}</span>`));
+
+// ---- auction ----
+const auctionOf = () => { const a = P.auction(g()); return {calls: a.calls.map(c => c.c), tails: a.calls.map(c => c.tail.length + /[!=$]/.test(c.raw)), odd: a.odd}; }, rank = c => +c[0] * 5 + 'CDHSN'.indexOf(c[1]);
+function state(calls) { let hi = 0, who = -1, x = 0, p = 0, bid = false; calls.forEach((c, i) => { if (c === 'P') p++; else { p = 0; if (c === 'X') x = 1; else if (c === 'XX') x = 2; else { hi = rank(c); who = i; x = 0; bid = true; } } }); const n = calls.length, them = bid && (n - who) % 2 === 1; return {hi, over: bid ? p >= 3 : p >= 4, dbl: them && !x && bid, rdbl: bid && !them && x === 1}; }
+function legal(calls) { for (let i = 0; i < calls.length; i++) { const s = state(calls.slice(0, i)), c = calls[i]; if (s.over || (c === 'X' && !s.dbl) || (c === 'XX' && !s.rdbl) || (/^\d/.test(c) && rank(c) <= s.hi)) return `Call ${i + 1} in the auction isn't legal.`; } return ''; }
+function setCalls(calls) {
+  const d = val('Dealer') || 'N'; if (!val('Dealer')) P.set(doc, g(), 'Dealer', d); P.setCalls(doc, g(), calls); if (!state(calls).over || legal(calls)) return;
+  const c = Formats.contract({calls, dealer: d}); P.set(doc, g(), 'Contract', c ? c.level + (c.strain === 'N' ? 'NT' : c.strain) + c.dbl : 'Pass'); P.set(doc, g(), 'Declarer', c ? c.by : ''); const t = P.tag(g(), 'Play'); if (t && c && !/\S/.test(t.after)) P.set(doc, g(), 'Play', Formats.next(c.by));
+}
+function bidding() {
+  const a = auctionOf(), d = val('Dealer') || 'N', v = vulOf(val('Vulnerable')), cols = ['W', 'N', 'E', 'S'], s = state(a.calls), show = c => c === 'P' ? 'Pass' : c[0] === 'X' ? c : c[0] + `<span class="${/[HD]/.test(c[1]) ? 'r' : ''}" style="display:inline">${CALLSYM[c[1]]}</span>`;
+  $('calls').innerHTML = cols.map(x => `<span class="h ${v === 'All' || (v !== 'None' && v.includes(x)) ? 'v' : ''}">${NAME[x]}</span>`).join('') + '<span></span>'.repeat(Math.max(0, cols.indexOf(d))) + a.calls.map((c, i) => `<button data-i="${i}" class="${c === 'P' ? 'p' : c === 'X' ? 'x' : c === 'XX' ? 'xx' : ''}" aria-label="Go back to call ${i + 1}">${show(c)}${a.tails[i] ? '<i>*</i>' : ''}</button>`).join('') + (s.over ? '' : '<span>?</span>');
+  let b = ''; for (let l = 1; l < 8; l++) for (const x of 'NSHDC') b += `<button data-c="${l}${x}" ${s.over || rank(l + x) <= s.hi ? 'disabled' : ''}>${show(l + x)}</button>`;
+  $('box').innerHTML = s.over ? '<button class="back wide" data-c="-">Change the last calls</button>' : b + `<div class="wide"><button class="pass" data-c="P" ${s.over ? 'disabled' : ''}>Pass</button><button class="dbl" data-c="X" ${s.dbl && !s.over ? '' : 'disabled'}>X</button><button class="rdbl" data-c="XX" ${s.rdbl && !s.over ? '' : 'disabled'}>XX</button><button class="back" data-c="-" ${a.calls.length ? '' : 'disabled'} aria-label="Remove the last call">⌫</button></div>`;
+}
+$('box').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c, a = auctionOf().calls; edit(() => setCalls(c === '-' ? a.slice(0, -1) : [...a, c])); };
+$('calls').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, a = auctionOf().calls; edit(() => setCalls(a.slice(0, i)), `Auction cut back to call ${i + 1}. Use Undo to bring it back.`); };
+
+// ---- play, notes, tags ----
+function playFits(h) { const p = P.play(g()); if (!p || !p.rows.length || !NAME[p.leader]) return ''; for (const r of p.rows) for (let i = 0; i < r.length; i++) { const s = Formats.next(p.leader, i), k = r[i]; if (k !== '-' && h[s] && !h[s][SUIT.indexOf(k[0])].includes(k[1])) return `The recorded card play no longer fits the hands (${NAME[s]} doesn't hold ${SYM[SUIT.indexOf(k[0])]}${k[1]}).`; } return ''; }
+function side() {
+  for (const n of ['Board', 'Result', 'Dealer', 'Contract', 'Declarer']) $('t-' + n).value = val(n); $('t-Vulnerable').value = vulOf(val('Vulnerable')); const h = handsOf(cur); for (const s of P.SEATS) $('h-' + s).value = h[s] ? h[s].join('.') : '';
+  const cs = P.comments(g()); $('notes').innerHTML = cs.map((c, i) => `<label>${c.k < 0 ? 'Above the board' : 'After ' + esc(c.after)}<textarea id="n-${i}" data-i="${i}" rows="${Math.min(10, Math.max(3, Math.ceil(c.text.length / 46)))}">${esc(c.text)}</textarea></label>`).join('') || '<p class="note">No notes on this board.</p>';
+  const p = P.play(g()); $('pd').hidden = !p; if (p) $('play').innerHTML = (p.rows.length ? `<table id="pt"><thead><tr>${[0, 1, 2, 3].map(i => `<th>${NAME[Formats.next(p.leader || 'N', i)] || ''}</th>`).join('')}</tr></thead><tbody>${p.rows.map(r => `<tr>${[0, 1, 2, 3].map(i => `<td>${r[i] && r[i] !== '-' ? `<span class="${/[HD]/.test(r[i][0]) ? 'r' : ''}">${SYM[SUIT.indexOf(r[i][0])]}</span>${r[i][1]}` : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="note">No cards recorded.</p>') + '<button id="noplay">Remove card play</button>';
+  $('tags').innerHTML = g().tags.map((t, i) => `<label>${esc(t.name)}<input id="x-${i}" data-i="${i}" value="${esc(t.value)}"></label>`).join('');
+}
+$('notes').onchange = e => { const c = P.comments(g())[e.target.dataset.i]; edit(() => P.setComment(doc, g(), c, e.target.value), e.target.value.trim() ? '' : 'Note removed'); };
+$('addnote').onclick = () => { edit(() => P.addComment(doc, g(), 'New note')); const a = [...$('notes').querySelectorAll('textarea')], t = a.reverse().find(x => x.value === 'New note'); if (t) { t.focus(); t.select(); } };
+$('tags').onchange = e => { const t = g().tags[e.target.dataset.i]; edit(() => P.set(doc, g(), t.name, e.target.value)); };
+$('play').onclick = e => { if (e.target.id === 'noplay') edit(() => P.drop(g(), 'Play'), 'Card play removed'); };
+for (const n of ['Board', 'Result', 'Dealer', 'Vulnerable', 'Contract', 'Declarer']) $('t-' + n).onchange = e => edit(() => {
+  let v = e.target.value.trim(); if (n === 'Contract') { v = v.toUpperCase().replace(/\s/g, '').replace(/^([1-7])N(?!T)/, '$1NT').replace(/♠/, 'S').replace(/♥/, 'H').replace(/♦/, 'D').replace(/♣/, 'C'); if (v === 'PASS' || v === 'P') v = 'Pass'; } P.set(doc, g(), n, v); if (n === 'Dealer' && P.tag(g(), 'Auction')) { P.set(doc, g(), 'Auction', v); const a = auctionOf().calls; if (a.length) setCalls(a); }
+});
+for (const s of P.SEATS) $('h-' + s).onchange = e => { const h = handsOf(cur), x = e.target.value.trim(); h[s] = x ? P.hands('N:' + x.replace(/\s/g, '').replace(/^([^.]*)$/, '$1...')).N : null; let m; edit(() => m = putHands(h)); if (m) toast(m); };
+
+// ---- boards and files ----
+function label(k) { const c = P.get(doc, k, 'Contract'), by = P.get(doc, k, 'Declarer'), h = handsOf(k), q = check(h); return {n: P.get(doc, k, 'Board') || k + 1, t: (c && c !== '?' ? c + (by ? ' ' + by : '') : '') + (q.dup.size || P.SEATS.split('').some(s => q.n[s] !== 13) ? ' ⚠' : '')}; }
+function draw() {
+  const l = doc.games.map((x, i) => label(i)); $('name').textContent = `${file}: ${l.length} board${l.length === 1 ? '' : 's'}. Saved on this device as you work; use Save PBN to get the file.`;
+  $('pick').innerHTML = l.map((x, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>Board ${esc(x.n)}${x.t ? ' · ' + esc(x.t) : ''} (${i + 1} of ${l.length})</option>`).join(''); const top = $('list').scrollTop; $('list').innerHTML = l.map((x, i) => `<button data-i="${i}" aria-pressed="${i === cur}"><span>${esc(x.n)}</span><small>${esc(x.t)}</small></button>`).join(''); $('list').scrollTop = top;
+  $('undo').disabled = !past.length; $('redo').disabled = !ahead.length; $('prev').disabled = $('up').disabled = cur < 1; $('next').disabled = $('down').disabled = cur >= l.length - 1; $('del').disabled = l.length < 2; table(); bidding(); side(); keep();
+}
+function open(text, name, e) { const d = P.parse(text); if (!d.games.length) return toast('No boards found. Is it a PBN file?'); doc = d; cur = 0; file = name; enc = e; past = []; ahead = []; pick = null; draw(); toast(`${d.games.length} board${d.games.length === 1 ? '' : 's'} opened`); }
+async function load(f) { if (!f) return; const r = P.decode(new Uint8Array(await f.arrayBuffer())); open(r.text, f.name, r.enc); }
+const go = i => { cur = i; pick = null; draw(); const b = $('list').children[i]; if (b) b.scrollIntoView({block: 'nearest'}); };
+$('table').onclick = $('tray').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('here')) move(b.dataset.to); else tap(b.dataset.s, b.dataset.k); };
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; load(f); };
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); }); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); load(e.dataTransfer.files[0]); });
+$('undo').onclick = () => { ahead.push(snap()); restore(past.pop()); }; $('redo').onclick = () => { past.push(snap()); restore(ahead.pop()); };
+addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'z' && !e.shiftKey && past.length) { e.preventDefault(); $('undo').click(); } else if ((k === 'y' || (k === 'z' && e.shiftKey)) && ahead.length) { e.preventDefault(); $('redo').click(); } });
+$('prev').onclick = () => go(cur - 1); $('next').onclick = () => go(cur + 1); $('pick').onchange = e => go(+e.target.value); $('list').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+const copy = x => P.parse(P.textOf(x).replace(/\s*$/, doc.eol + doc.eol)).games[0], numbers = () => doc.games.map((x, i) => parseInt(P.get(doc, i, 'Board')) || 0), swap = d => edit(() => { P.settle(doc); const a = doc.games; [a[cur], a[cur + d]] = [a[cur + d], a[cur]]; cur += d; });
+$('add').onclick = () => edit(() => { P.settle(doc); doc.games.splice(++cur, 0, P.newGame(doc, Math.max(...numbers(), 0) + 1)); }); $('dupe').onclick = () => edit(() => { P.settle(doc); const c = copy(g()); P.set(doc, c, 'Board', String(Math.max(...numbers()) + 1)); doc.games.splice(++cur, 0, c); }, 'Copied. The copy has the next free board number.');
+$('up').onclick = () => swap(-1); $('down').onclick = () => swap(1); $('del').onclick = () => { const n = val('Board'); edit(() => { P.settle(doc); doc.games.splice(cur, 1); cur = Math.min(cur, doc.games.length - 1); }, `Board ${n} deleted. Use Undo to bring it back.`); };
+$('num').onclick = () => edit(() => doc.games.forEach((x, i) => P.set(doc, x, 'Board', String(i + 1))), 'Boards numbered from 1. Dealer and vulnerability were left alone.');
+$('std').onclick = () => { const n = parseInt(val('Board')); if (!n) return toast('Give the board a number first.'); edit(() => { const f = P.fresh(n); P.set(doc, g(), 'Vulnerable', f.Vulnerable); P.set(doc, g(), 'Dealer', f.Dealer); if (P.tag(g(), 'Auction')) { P.set(doc, g(), 'Auction', f.Dealer); const a = auctionOf().calls; if (a.length) setCalls(a); } }); };
+$('clear').onclick = () => { let m; edit(() => m = putHands(full({})), 'Hands cleared'); if (m) toast(m); };
+$('rest').onclick = () => { const h = full(handsOf(cur)), c = check(h), d = c.left.flatMap((t, i) => [...t].map(x => SUIT[i] + x)); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } for (const s of P.SEATS) while (c.n[s] < 13 && d.length) { give(h, s, d.pop()); c.n[s]++; } let m; edit(() => m = putHands(h)); if (m) toast(m); };
+$('new').onclick = () => { const was = snap(), f = file; past.push(was); doc = P.parse('% PBN 2.1\n\n'); doc.games.push(P.newGame(doc, 1)); cur = 0; file = 'New boards.pbn'; enc = 'utf-8'; ahead = []; draw(); toast(`Started a new file. Undo brings back ${f}.`); };
+function down(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }
+$('save').onclick = () => { if (document.activeElement) document.activeElement.blur(); down(new Blob([P.encode(P.write(doc), enc)], {type: 'application/x-pbn'}), file.replace(/(\.pbn|\.txt)?$/i, '.pbn')); };
+
+const EXAMPLE = '% PBN 2.1\n\n[Event "Example"]\n[Board "3"]\n[Dealer "S"]\n[Vulnerable "EW"]\n[Deal "N:6.KQJT4.Q9.K9852 A95.A32.AJ84.QJ6 K43.97.6532.AT74 QJT872.865.KT7.3"]\n[Declarer "E"]\n[Contract "4S"]\n[Result "9"]\n[Auction "S"]\nPass Pass 1H 1NT\nPass 2H Pass 2S\nPass 3S Pass 4S\nPass Pass Pass\n{This is an example. Open your own file, or change anything here to try the editor.}\n[Play "S"]\nH9 H6 HT HA\nD2 DK D9 D4\n\n[Event "Example"]\n[Board "4"]\n[Dealer "W"]\n[Vulnerable "All"]\n[Deal "N:AKQ2.K75.A84.J63 ... ... ..."]\n[Declarer ""]\n[Contract ""]\n[Result ""]\n{A part-finished board: tap Deal the rest to fill in the other hands.}\n\n';
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.text) { doc = P.parse(d.text); cur = Math.min(d.cur || 0, doc.games.length - 1); file = d.file; enc = d.enc; } } catch (e) {} if (!doc || !doc.games.length) { doc = P.parse(EXAMPLE); cur = 0; file = 'Example.pbn'; } draw();
+}
