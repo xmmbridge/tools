@@ -10,6 +10,6 @@ assert.deepEqual(P.read(file({ ...base, Section: [{ ID: 1, Letter: 'A', EWMoveBe
 assert.equal(P.read(file({ ...base, RoundData: [{ ...base.RoundData[0], CustomBoards: '1,2,5' }] })).tables[0].boards, 3); assert.throws(() => P.read(file({ Cats: [] })), /NOTBWS/);
 const s = { start: 1000 * min, pauses: [[1010 * min, 1015 * min], [1030 * min, null]] }, at = m => P.played(s, (1000 + m) * min) / min; assert.deepEqual([at(-5), at(5), at(12), at(20), at(40)], [0, 5, 10, 15, 25]);
 const L = (d, t) => { const x = P.status(d.map(v => v * min), 4, 8 * min, t * min); return [x.light, Math.round(x.late / min * 10) / 10]; };
-assert.deepEqual([L([], 1), L([], 9), L([], 9.1), L([], 16), L([], 16.1)], [['ok', 0], ['ok', 1], ['slow', 1.1], ['slow', 8], ['late', 8.1]]);
+assert.deepEqual([L([], 1), L([], 9), L([], 9.1), L([], 15.9), L([], 16)], [['ok', 0], ['ok', 1], ['slow', 1.1], ['slow', 7.9], ['late', 8]]);
 assert.deepEqual([L([17], 17.5), L([17, 20], 20), L([17, 20, 25], 25), L([5], 6), L([5, 9, 15, 22], 40)], [['late', 9], ['slow', 4], ['ok', 1], ['ok', -3], ['ok', -10]]); // catching up
 console.log('All good');

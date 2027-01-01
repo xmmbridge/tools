@@ -24,12 +24,12 @@ function read(r) {
 const played = (s, at) => Math.max(0, at - s.start - s.pauses.reduce((n, [a, b]) => n + Math.max(0, Math.min(b ?? at, at) - Math.max(a, s.start)), 0));
 
 // How one table stands. done: when each result came in, in ms of play. per: ms per board.
-// Green until a minute late, then amber, then red once more than one board late. A table stays as late as its last result until it makes up time.
+// Green until a minute late, then amber, then red from one full board late. A table stays as late as its last result until it makes up time.
 const GRACE = 60000;
 function status(done, n, per, t) {
   const d = [...done].sort((a, b) => a - b), k = d.length, last = k ? d[k - 1] - k * per : 0;
   if (k >= n) return { done: k, finished: true, late: last, light: 'ok' };
-  const late = Math.max(last, t - (k + 1) * per); return { done: k, finished: false, late, light: late <= GRACE ? 'ok' : late <= per ? 'slow' : 'late' };
+  const late = Math.max(last, t - (k + 1) * per); return { done: k, finished: false, late, light: late <= GRACE ? 'ok' : late < per ? 'slow' : 'late' };
 }
 const P = { read, played, status }; if (typeof module !== 'undefined') module.exports = P; else window.Progress = P;
 })();
