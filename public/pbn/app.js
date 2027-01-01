@@ -68,9 +68,21 @@ for (const n of ['Board', 'Result', 'Dealer', 'Vulnerable', 'Contract', 'Declare
 });
 for (const s of P.SEATS) $('h-' + s).onchange = e => { const h = handsOf(cur), x = e.target.value.trim(); h[s] = x ? P.hands('N:' + x.replace(/\s/g, '').replace(/^([^.]*)$/, '$1...')).N : null; let m; edit(() => m = putHands(h)); if (m) toast(m); };
 
+// ---- hand records: every board at once ----
+let view = 'board'; try { view = localStorage.getItem('pbn-view') || view; } catch (e) {}
+function records() {
+  $('rec').innerHTML = doc.games.map((x, k) => {
+    const h = handsOf(k), q = check(h), at = n => P.get(doc, k, n), con = at('Contract'), by = at('Declarer'), res = at('Result'), pts = s => h[s] ? [...h[s].join('')].reduce((t, c) => t + ({A: 4, K: 3, Q: 2, J: 1}[c] || 0), 0) : '', wrong = q.dup.size || [...P.SEATS].some(s => q.n[s] !== 13);
+    return `<button class="rb" data-i="${k}" aria-current="${k === cur}" aria-label="Open board ${esc(at('Board')) || k + 1}"><span class="i"><b>${esc(at('Board')) || k + 1}</b>${NAME[at('Dealer')] ? 'Dlr ' + NAME[at('Dealer')] : ''}<br>${{None: 'None vul', NS: 'N-S vul', EW: 'E-W vul', All: 'Both vul'}[vulOf(at('Vulnerable'))] || ''}</span>${[...P.SEATS].map(s => `<span class="${s.toLowerCase()}">${[0, 1, 2, 3].map(i => `<span class="${red(i)}">${SYM[i]}</span> ${h[s] && h[s][i] || '–'}`).join('<br>')}</span>`).join('')}<span class="p"><span></span><span>${pts('N')}</span><span></span><span>${pts('W')}</span><span></span><span>${pts('E')}</span><span></span><span>${pts('S')}</span><span></span></span><span class="k">${wrong ? '<span class="bad">Check cards</span><br>' : ''}${/^pass$/i.test(con) ? 'Passed out' : con && con !== '?' ? `<b>${pretty(con)}${by ? ' ' + esc(by) : ''}</b>${res ? '<br>' + esc(res) + ' tricks' : ''}` : ''}</span></button>`;
+  }).join('');
+}
+function show(v) { view = v; try { localStorage.setItem('pbn-view', v); } catch (e) {} pick = null; draw(); if (v === 'rec') { const b = $('rec').children[cur]; if (b && cur > 2) b.scrollIntoView({block: 'center'}); else scrollTo(0, 0); } else scrollTo(0, 0); }
+$('v-board').onclick = () => show('board'); $('v-rec').onclick = () => show('rec'); $('rec').onclick = e => { const b = e.target.closest('.rb'); if (b) { cur = +b.dataset.i; show('board'); } };
+
 // ---- boards and files ----
 function label(k) { const c = P.get(doc, k, 'Contract'), by = P.get(doc, k, 'Declarer'), h = handsOf(k), q = check(h); return {n: P.get(doc, k, 'Board') || k + 1, t: (c && c !== '?' ? c + (by ? ' ' + by : '') : '') + (q.dup.size || P.SEATS.split('').some(s => q.n[s] !== 13) ? ' ⚠' : '')}; }
 function draw() {
+  const all = view === 'rec'; $('rec').hidden = !all; $('nav').hidden = $('view').hidden = $('side').hidden = all; $('v-board').setAttribute('aria-pressed', !all); $('v-rec').setAttribute('aria-pressed', all); if (all) records();
   const l = doc.games.map((x, i) => label(i)); $('name').textContent = `${file}: ${l.length} board${l.length === 1 ? '' : 's'}. Saved on this device as you work; use Save PBN to get the file.`;
   $('pick').innerHTML = l.map((x, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>Board ${esc(x.n)}${x.t ? ' · ' + esc(x.t) : ''} (${i + 1} of ${l.length})</option>`).join(''); const top = $('list').scrollTop; $('list').innerHTML = l.map((x, i) => `<button data-i="${i}" aria-pressed="${i === cur}"><span>${esc(x.n)}</span><small>${esc(x.t)}</small></button>`).join(''); $('list').scrollTop = top;
   $('undo').disabled = !past.length; $('redo').disabled = !ahead.length; $('prev').disabled = $('up').disabled = cur < 1; $('next').disabled = $('down').disabled = cur >= l.length - 1; $('del').disabled = l.length < 2; table(); bidding(); side(); keep();
