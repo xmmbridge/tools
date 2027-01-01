@@ -7,6 +7,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/index.html` | Home page, with one card per tool |
 | `public/synrey/` | Synrey to LIN converter |
 | `public/suits/` | Suit combination solver |
+| `public/diagrams/` | Hand diagram maker |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -38,6 +39,13 @@ It was built from one portrait phone recording. Minor-suit bids, bids from the 5
 - `app.js` runs the page. A link such as `/suits/#AJT-432` opens that holding.
 
 Checked with `node tests/suits.js`, which plays plans against every layout and defence.
+
+## Hand diagram maker
+
+- `formats.js` reads and writes PBN, LIN and BBO hand links.
+- `reader.js` reads printed diagrams from pictures, using the small character model in `model.js`. Synrey replay screens go to the converter's engine instead.
+- `draw.js` draws the diagram. To change the house style, edit the sizes and colours there.
+- `app.js` runs the page. Style choices are saved in the browser.
 
 ## Run it locally
 
