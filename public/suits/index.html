@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suit combination solver | xmmbridge tools</title>
+<meta name="description" content="Enter two bridge holdings and see the best way to play the suit, with the exact chance of each number of tricks.">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+:root{--bg:#1c4631;--deep:#123324;--ink:#f5f3ea;--soft:#c3d3c4;--go:#ffd34d;--line:#3b6a50;--card:#fff;--cink:#16211b}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header>div,main{max-width:1240px;margin:auto;padding-inline:16px}
+header{background:var(--deep);padding:8px 0 18px}header>div{display:grid;gap:12px}
+a{color:var(--ink)}#home{min-height:44px;display:inline-flex;align-items:center;justify-self:start;margin-bottom:-8px}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:800;margin:0}h2{font-size:20px;font-weight:800;margin:0 0 10px}p{margin:0;max-width:65ch}
+button,input{font:inherit}button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--line);color:var(--ink);font-weight:600;cursor:pointer}button:disabled{cursor:default;opacity:.65}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}.main{background:var(--go);color:#221b00}
+form{display:grid;gap:8px 10px;grid-template-columns:1fr auto;max-width:460px}
+label{font-size:15px;color:var(--soft);display:grid;grid-template-columns:3.2em 1fr;align-items:center}input{width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:8px;background:var(--card);color:var(--cink);font-size:24px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color-scheme:light}input::placeholder{color:#8b968f}
+form button{grid-column:2;grid-row:1/3;padding-inline:22px}#eg{display:flex;gap:8px;overflow-x:auto;padding:4px;margin:-4px;align-items:center;font-size:14px;color:var(--soft)}#eg button{flex:none;font-size:14px;padding:6px 12px}
+#err{color:var(--go)}#err:empty{display:none}
+main{padding-block:20px 40px;display:grid;gap:24px}
+#targets{display:flex;gap:6px;overflow-x:auto;padding:4px;margin:-4px;max-width:768px}
+.t{flex:1 0 60px;display:grid;padding:6px 2px;text-align:center;line-height:1.25;background:var(--deep)}.t span{font-size:14px;font-weight:400}.t b{font-size:18px;font-weight:800}.t[aria-pressed=true]{background:var(--go);color:#221b00}
+#detail{display:grid;gap:24px;align-items:start}
+#lines{display:grid;gap:8px}#lines button{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;text-align:left;background:var(--deep)}#lines [aria-pressed=true]{background:var(--ink);color:var(--cink)}
+.felt{background:var(--card);color:var(--cink);border-radius:12px;padding:16px;display:grid;gap:12px}#now{display:grid;gap:10px}.say{font-size:20px;line-height:1.3;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:8px}#now .opts button{background:#1c4631}#again{background:#e3ebe4;color:var(--cink);justify-self:start}.ask{font-size:14px;color:#56635b}
+#past{margin:0;padding-left:22px;color:#3e4a42}#past:empty{display:none}.end{background:#d9f0df;border-radius:8px;padding:10px 12px;font-weight:600}.end.no{background:#ffdfe0}
+table{width:100%;border-collapse:collapse;background:var(--card);color:var(--cink);border-radius:8px;overflow:hidden}th{font-size:14px;text-align:left;background:#e3ebe4}th,td{padding:5px 10px}th+th,td+td{border-left:1px solid #b9c6bb}td{border-top:1px solid #dde4dc;font-weight:600}td:nth-child(n+3),th:nth-child(n+3){text-align:right;white-space:nowrap}tr.no td{background:#ffecec}
+.note{font-size:14px;color:var(--soft)}
+@media(min-width:700px){#detail{grid-template-columns:1fr 1fr}#lay{grid-column:1/-1}}
+@media(max-width:999px){#lay:not(.all) tr:nth-child(n+9){display:none}}
+@media(min-width:1000px){#detail{grid-template-columns:1.1fr 1fr 1.1fr}#lay{grid-column:auto}#more{display:none}
+#scroll{max-height:max(320px,calc(100vh - 350px));overflow-y:auto;border-radius:8px}thead th{position:sticky;top:0}
+header>div{grid-template-columns:minmax(0,1fr) 460px;column-gap:48px}#home,#err{grid-column:1/-1}form{grid-column:2;grid-row:2/5;align-self:center}h1,header .note,#eg{grid-column:1}}
+@media(max-width:420px){input{font-size:20px;padding-inline:10px;letter-spacing:.04em}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header><div>
+<a id="home" href="/">← All tools</a>
+<h1>Suit combination solver</h1>
+<form id="f" autocomplete="off">
+<label>North<input id="n" maxlength="16" autocapitalize="characters" spellcheck="false"></label>
+<label>South<input id="s" maxlength="16" autocapitalize="characters" spellcheck="false"></label>
+<button class="main">Solve</button>
+</form>
+<p class="note">Use T for the ten and x for a small card, such as AJTx.</p>
+<div id="eg"></div>
+<p id="err" role="alert"></p>
+</div></header>
+<main>
+<section><h2 id="ht">Tricks needed</h2><div id="targets"></div></section>
+<div id="detail" hidden>
+<section><h2>Play it through</h2><div class="felt"><ol id="past"></ol><div id="now" aria-live="polite"></div><button id="again">Start again</button></div></section>
+<section><h2>First trick compared</h2><div id="lines"></div></section>
+<section id="lay" hidden><h2 id="lh">Layouts</h2><div id="scroll"><table><thead><tr><th>West</th><th>East</th><th>Chance</th><th id="rh">Result</th></tr></thead><tbody id="rows"></tbody></table></div><button id="more" style="margin-top:8px;width:100%"></button><p class="note" id="xs" style="margin-top:8px"></p></section>
+</div>
+<p class="note">Assumes best defence, plenty of entries to both hands, and nothing known about the other suits.</p>
+</main>
+<script src="app.js"></script>
+</body></html>
