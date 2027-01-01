@@ -17,7 +17,7 @@ Always write the ten as T, never 10.
 
 1. Make a folder in `public`, such as `public/my-tool/`, with its own `index.html`. Keep scripts in separate `.js` files, because the security headers block inline scripts.
 2. Design for phones and PCs alike: check it at 390px and 1280px wide, and use the extra width on PC to avoid scrolling.
-3. Copy the `<li>` block in `public/index.html` and change its link, picture and text.
+3. In `public/index.html`, copy a tool's `<li>` into the group it belongs to, and change its link, picture and text. Start a new group with a `<section>` when a tool fits none of them.
 4. Push to a branch, check the Netlify preview, then merge to `main` to go live.
 
 The security headers also block loading from, or sending to, other websites. A tool that needs one must add it to `netlify.toml`.
