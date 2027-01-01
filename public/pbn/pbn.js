@@ -82,6 +82,6 @@ const PBN = (() => {
   // Bytes: older files are Latin-1, newer ones UTF-8. Save in the kind the file came in.
   function decode(bytes) { try { const s = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes); return {text: s, enc: 'utf-8'}; } catch (e) { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return {text: s, enc: 'latin1'}; } }
   function encode(text, enc) { if (enc === 'latin1' && !/[^\x00-\xff]/.test(text)) return Uint8Array.from(text, c => c.charCodeAt(0)); return new TextEncoder().encode(text); }
-  return {SEATS, CARDS, SOLVED, parse, write, tag, get, set, drop, settle, comments, setComment, addComment, hands, setHands, auction, setCalls, play, getDD, setDD, newGame, fresh, decode, encode, textOf};
+  return {SEATS, CARDS, SOLVED, parse, write, tag, get, set, drop, settle, pieces, comments, setComment, addComment, hands, setHands, auction, setCalls, play, getDD, setDD, newGame, fresh, decode, encode, textOf};
 })();
 if (typeof module !== 'undefined') module.exports = PBN;

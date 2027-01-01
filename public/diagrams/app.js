@@ -1,8 +1,8 @@
 {
-const $ = i => document.getElementById(i), KEY = 'diagram-style-2', SEATS = 'NESW', SCALE = 4;
-const OPTS = {size: 11, font: 'calibri', suits: 'two', paper: 'white', show: 'NESW', compass: true, info: true, label: false, points: false, contract: false, auction: false, bold: true, spaced: false};
+const $ = i => document.getElementById(i), SEATS = 'NESW', SCALE = 4;
+const OPTS = Draw.OPTS;
 const EXAMPLE = '[Board "3"]\n[Dealer "S"]\n[Vulnerable "EW"]\n[Deal "N:6.KQJT4.Q9.K9852 A95.A32.AJ84.QJ6 K43.97.6532.AT74 QJT872.865.KT7.3"]\n[Auction "S"]\nPass Pass 1H 1NT\nPass 2H Pass 2S\nPass 3S Pass 4S\nPass Pass Pass\n[Play "S"]\nH9';
-let o = {...OPTS}, boards = [], cur = 0, tt; try { const old = JSON.parse(localStorage.getItem('diagram-style-1') || '{}'); delete old.bold; o = {...o, ...old, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) {}
+let o = Draw.loadStyle(), boards = [], cur = 0, tt;
 const toast = m => { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3500); }, say = m => { $('msg').textContent = m; }, show = c => '♠♥♦♣'['SHDC'.indexOf(c[0])] + c[1];
 
 function problems(b) {
@@ -46,7 +46,7 @@ $('text').addEventListener('input', () => { const r = Formats.read($('text').val
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; file(f); };
 $('paste').onclick = async () => { try { for (const i of await navigator.clipboard.read()) { const t = i.types.find(x => x.startsWith('image/')); if (t) return picture(await i.getType(t)); if (i.types.includes('text/plain')) { const s = await (await i.getType('text/plain')).text(); $('text').value = s; return text(s); } } say('There\'s nothing to paste yet.'); } catch (e) { $('text').focus(); say('Your browser blocked the button. Press and hold in the box and choose Paste, or use Ctrl+V.'); } };
 
-for (const k in OPTS) { const e = $('o-' + k); if (typeof OPTS[k] === 'boolean') e.checked = o[k]; else e.value = o[k]; e.onchange = () => { o[k] = typeof OPTS[k] === 'boolean' ? e.checked : k === 'size' ? +e.value : e.value; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (x) {} paint(); }; }
+for (const k in OPTS) { const e = $('o-' + k); if (typeof OPTS[k] === 'boolean') e.checked = o[k]; else e.value = o[k]; e.onchange = () => { o[k] = typeof OPTS[k] === 'boolean' ? e.checked : k === 'size' ? +e.value : e.value; Draw.saveStyle(o); paint(); }; }
 $('ed').addEventListener('input', e => {
   const b = boards[cur], k = e.target.id.slice(2), v = e.target.value; if (SEATS.includes(k)) { const p = v.split('.'); b.hands[k] = v.trim() ? [0, 1, 2, 3].map(i => Formats.tidy(p[i] || '')) : null; b.doubt = []; }
   else if (k === 'calls') b.calls = v.split(/[\s,]+/).map(Formats.call).filter(Boolean); else if (k === 'lead') { const t = v.toUpperCase().replace('10', 'T'); b.lead = /^[SHDC][AKQJT2-9]$/.test(t) ? t : ''; } else b[k] = v; paint();

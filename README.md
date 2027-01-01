@@ -51,6 +51,8 @@ Checked with `node tests/suits.js`, which plays plans against every layout and d
 ## PBN editor
 
 - `pbn.js` cuts a file into boards and tags but keeps every character, so only edited parts change. Keep it that way: check with `node tests/pbn.js`.
+- `extras.js` handles card play, turning boards and LIN files. Check it with `node tests/extras.js`.
+- Diagram pictures use `diagrams/draw.js` and its saved style, so they match the Hand diagram maker.
 - `app.js` runs the page. It uses `diagrams/formats.js` to work out declarer from the auction.
 - `dd-worker.js` runs the double-dummy solver in the background. `dds.js` is the npm package `bridge-dds` 1.4.0, bundled with esbuild (Apache License 2.0). It needs `'wasm-unsafe-eval'` in the security headers.
 - Changing a hand removes stored double-dummy results, because they belong to the old cards.

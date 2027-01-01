@@ -82,5 +82,5 @@ const Formats = (() => {
     const h = s => b.hands[s] ? b.hands[s].map((x, i) => SUIT[i] + [...x].reverse().join('')).join('') : ''; let o = `st||md|${'SWNE'.indexOf(b.dealer || 'S') + 1}${['S', 'W', 'N', 'E'].map(h).join(',')}|rh||ah|Board ${b.board || 1}|sv|${{NS: 'n', EW: 'e', Both: 'b'}[b.vul] || 'o'}|`;
     o += b.calls.map(c => `mb|${{P: 'p', X: 'd', XX: 'r'}[c] || c}|`).join(''); return o + 'pg||' + (b.lead ? `pc|${b.lead}|` : '');
   }
-  return {SEATS, ORDER, SUIT, next, blank, tidy, call, byNumber, contract, complete, read, toPBN, toLIN};
+  return {SEATS, ORDER, SUIT, next, blank, tidy, call, byNumber, contract, complete, linHand, read, toPBN, toLIN};
 })();
