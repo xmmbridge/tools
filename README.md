@@ -9,6 +9,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/suits/` | Suit combination solver |
 | `public/diagrams/` | Hand diagram maker |
 | `public/pbn/` | PBN editor |
+| `public/timer/` | Teammatch timer |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -56,6 +57,14 @@ Checked with `node tests/suits.js`, which plays plans against every layout and d
 - `app.js` runs the page. It uses `diagrams/formats.js` to work out declarer from the auction.
 - `dd-worker.js` runs the double-dummy solver in the background. `dds.js` is the npm package `bridge-dds` 1.4.0, bundled with esbuild (Apache License 2.0). It needs `'wasm-unsafe-eval'` in the security headers.
 - Changing a hand removes stored double-dummy results, because they belong to the old cards.
+
+## Teammatch timer
+
+- `progress.js` turns a Bridgemate `.bws` file into results per table, and works out the lights. Check it with `node tests/timer.js`.
+- `mdb.js` opens the file, which is a Microsoft Access database. It is the npm package `mdb-reader` 4.0.0, bundled with esbuild. Licences are in `mdb-LICENSES.txt`.
+- `app.js` runs the page. It re-reads the file every 3 seconds, which needs Chrome or Edge on a computer. Other browsers get a plain timer.
+
+Times one round. Never commit a real `.bws` file, because it holds players' names.
 
 ## Run it locally
 
