@@ -1,7 +1,7 @@
 // Picks the questions for the suit trainer and writes public/trainer/questions.js. Run: node scripts/trainer-questions.js (a few minutes)
 // A question needs a best first play that beats the next sensible one by 5% or more, where the worse play still works fairly often.
 const fs = require('fs'), dir = __dirname + '/../public/', {Trainer, Suit: S} = new Function(fs.readFileSync(dir + 'suits/solver.js', 'utf8') + fs.readFileSync(dir + 'trainer/engine.js', 'utf8') + ';return {Trainer,Suit}')();
-const H = [...'AKQJT9'], HON = 'AKQJT', SHAPES = [[4, 3], [5, 2], [4, 4], [5, 3], [6, 2], [5, 4], [6, 3], [5, 5], [6, 4], [3, 3], [4, 2]], EACH = 100;
+const H = [...'AKQJT9'], HON = 'AKQJT', SHAPES = [[4, 3], [5, 2], [4, 4], [5, 3], [6, 2], [5, 4], [6, 3], [5, 5], [6, 4], [3, 3], [4, 2]], EACH = +process.argv[2] || 300;
 let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const order = h => [...h].sort((a, b) => S.RANKS.indexOf(a) - S.RANKS.indexOf(b)).join(''), seen = new Set(), found = [[], [], []];
 for (let m = 0; m < 729; m++) for (const [p, q] of SHAPES) {
@@ -16,8 +16,10 @@ for (let m = 0; m < 729; m++) for (const [p, q] of SHAPES) {
     const gap = best - next.p; found[gap >= .2 ? 0 : gap >= .1 ? 1 : 2].push({N, Q, need, best, gap, shape: p + '' + q});
   }
 }
+const honoursOf = q => [q.N, q.Q].map(h => [...h].filter(c => H.includes(c)).join('')).sort().join();
+console.log('different honour holdings', found.map(f => new Set(f.map(honoursOf)).size), 'questions at most 2, 3, 4 each', [2, 3, 4].map(l => found.map(f => { const m = new Map(), suits = new Set(); let n = 0; for (const q of f) { const k = honoursOf(q); if (suits.has(q.N + q.Q) || (m.get(k) || 0) >= l) continue; suits.add(q.N + q.Q); m.set(k, (m.get(k) || 0) + 1); n++; } return n; })));
 const out = found.map(list => { // spread over shapes and honours, and only ask for each suit once
-  const suits = new Set(), honours = new Map(), pick = []; for (const limit of [1, 2, 4, 99]) for (const q of shuffle(list)) { if (pick.length >= EACH) break; const k = [q.N, q.Q].map(h => [...h].filter(c => H.includes(c)).join('')).sort().join(); if (suits.has(q.N + q.Q) || (honours.get(k) || 0) >= limit) continue; suits.add(q.N + q.Q); honours.set(k, (honours.get(k) || 0) + 1); pick.push(q); }
+  const suits = new Set(), honours = new Map(), pick = []; for (const limit of [1, 2, 3, 4]) for (const q of shuffle(list)) { if (pick.length >= EACH) break; const k = honoursOf(q); if (suits.has(q.N + q.Q) || (honours.get(k) || 0) >= limit) continue; suits.add(q.N + q.Q); honours.set(k, (honours.get(k) || 0) + 1); pick.push(q); }
   return pick.sort((a, b) => b.gap - a.gap).map(q => (rnd() < .5 ? [q.N, q.Q] : [q.Q, q.N]).concat(q.need).join(' '));
 });
 fs.writeFileSync(dir + 'trainer/questions.js', '// Made by scripts/trainer-questions.js. Easy, medium, hard: dummy, declarer, tricks needed.\nconst QUESTIONS = ' + JSON.stringify(out).replace(/\],\[/g, '],\n[') + ';\n');
