@@ -68,12 +68,20 @@ const PBN = (() => {
   function play(g) { const t = tag(g, 'Play'); if (!t) return null; const c = pieces(t.after).filter(p => !p.c).flatMap(p => p.s.split(/\s+/)).map(w => w.replace(/([!?]+|=\d+=|\$\d+)+$/, '').toUpperCase().replace('10', 'T')).filter(w => /^([SHDC][AKQJT2-9]|-)$/.test(w)), rows = []; for (let i = 0; i < c.length; i += 4) rows.push(c.slice(i, i + 4)); return {leader: t.value.toUpperCase(), rows}; }
 
   const SOLVED = /^(DoubleDummyTricks|Optimum\w*|ParContract|ParScore|DDTricks)$/;
+  // Double-dummy results, stored the standard way: [OptimumResultTable] with a row per declarer and strain
+  const STRAINS = ['S', 'H', 'D', 'C', 'NT'];
+  function getDD(g) { const t = tag(g, 'OptimumResultTable'); if (!t) return null; const d = STRAINS.map(() => [-1, -1, -1, -1]), txt = pieces(t.after).filter(p => !p.c).map(p => p.s).join(' '); for (const m of txt.matchAll(/\b([NESW])\s+(NT|[SHDC])\s+(\d+)/g)) d[STRAINS.indexOf(m[2])][SEATS.indexOf(m[1])] = +m[3]; return d.flat().includes(-1) ? null : d; }
+  function setDD(doc, g, d) {
+    if (JSON.stringify(getDD(g)) === JSON.stringify(d)) return; let t = tag(g, 'OptimumResultTable'), notes = [], end; for (const x of g.tags.map(y => y.name)) if (SOLVED.test(x) && x !== 'OptimumResultTable') drop(g, x);
+    if (t) { notes = pieces(t.after).filter(p => p.c).map(p => p.s); end = /\s*$/.exec(t.after)[0]; } else { t = set(doc, g, 'OptimumResultTable', 'x'); end = t.after; }
+    t.value = 'Declarer;Denomination\\2R;Result\\2R'; t.raw = `[OptimumResultTable "${t.value}"]`; t.after = [''].concat([...'NSEW'].flatMap(s => ['NT', 'S', 'H', 'D', 'C'].map(x => `${s} ${x.padStart(2)} ${String(d[STRAINS.indexOf(x)][SEATS.indexOf(s)]).padStart(2)}`)), notes).join(doc.eol) + (end || doc.eol);
+  }
   const fresh = (n, eol = '\n') => { const v = ['None', 'NS', 'EW', 'All'], k = (n - 1) % 16; return {Event: '', Site: '', Date: '', Board: String(n), West: '', North: '', East: '', South: '', Dealer: SEATS[k % 4], Vulnerable: v[(k + (k >> 2)) % 4], Deal: 'N:... ... ... ...', Scoring: '', Declarer: '', Contract: '', Result: ''}; };
   function newGame(doc, n) { const f = fresh(n); return {pre: '', tags: ORDER.map((k, i) => ({name: k, value: f[k], raw: `[${k} "${f[k]}"]`, after: doc.eol.repeat(i === ORDER.length - 1 ? 2 : 1)}))}; }
 
   // Bytes: older files are Latin-1, newer ones UTF-8. Save in the kind the file came in.
   function decode(bytes) { try { const s = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes); return {text: s, enc: 'utf-8'}; } catch (e) { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return {text: s, enc: 'latin1'}; } }
   function encode(text, enc) { if (enc === 'latin1' && !/[^\x00-\xff]/.test(text)) return Uint8Array.from(text, c => c.charCodeAt(0)); return new TextEncoder().encode(text); }
-  return {SEATS, CARDS, SOLVED, parse, write, tag, get, set, drop, settle, comments, setComment, addComment, hands, setHands, auction, setCalls, play, newGame, fresh, decode, encode, textOf};
+  return {SEATS, CARDS, SOLVED, parse, write, tag, get, set, drop, settle, comments, setComment, addComment, hands, setHands, auction, setCalls, play, getDD, setDD, newGame, fresh, decode, encode, textOf};
 })();
 if (typeof module !== 'undefined') module.exports = PBN;
