@@ -7,21 +7,24 @@ const reverse = h => h === 'N' ? 'S' : 'N';
 function begin(n, s, need, own) {
   q = { n, s, need, own, key: [n, s, need].join(' ') }; tried = false; restart(); try { history.replaceState(null, '', own ? `#${n || '-'}/${s || '-'}/${need}` : location.pathname); } catch { }
 }
-function restart() { G = Trainer.game(q.n, q.s, q.need); trick = null; busy = false; if (!G[G.turn]) G.turn = reverse(G.turn); $('res').replaceChildren(el('h2', '', 'How it works'), el('p', '', 'The defenders’ cards aren’t fixed. Play the best line and it always works. Play anything worse and they turn out to hold the cards that beat you.'), el('p', '', 'The hand that wins a trick leads the next one. To lead from the other hand, use the side entry button. You have as many side entries as you need.')); draw(); }
+function restart() { G = Trainer.game(q.n, q.s, q.need); trick = null; busy = false; thrown = {}; used = new Set(); if (!G[G.turn]) G.turn = reverse(G.turn); $('res').replaceChildren(el('h2', '', 'How it works'), el('p', '', 'The defenders’ cards aren’t fixed. Play the best line and it always works. Play anything worse and they turn out to hold the cards that beat you.'), el('p', '', 'The hand that wins a trick leads the next one. To lead from the other hand, use the side entry button. You have as many side entries as you need.')); draw(); }
 function next() { const all = QUESTIONS[S.level], left = all.filter(k => !S.done[S.level].includes(k) && k !== q?.key), pool = left.length ? left : all, [n, s, t] = pool[Math.floor(Math.random() * pool.length)].split(' '); begin(n, s, +t, false); scrollTo({ top: 0 }); }
 
+// Someone out of the suit throws a small card from another suit. It never matters, so it's picked at random and not repeated.
+let thrown = {}, used = new Set(); function toss(h) { if (thrown[h]) return thrown[h]; let c; do c = '23456789'[Math.floor(Math.random() * 8)] + '♥♦♣'[Math.floor(Math.random() * 3)]; while (used.has(c)); used.add(c); return thrown[h] = c; }
 const face = (c, tag = 'div') => { const b = el(tag, 'c'); b.append(c, el('small', '', '♠')); if (tag === 'button') b.setAttribute('aria-label', c + ' of spades'); return b; };
+const off = ([r, s]) => { const b = el('div', 'c' + (s === '♣' ? '' : ' red')); b.append(r, el('small', '', s)); return b; };
 function draw(say) {
   $('lv').replaceChildren(...NAMES.map((x, i) => { const b = el('button', '', x); b.append(el('small', '', `${S.done[i].length} of ${QUESTIONS[i].length}`)); b.setAttribute('aria-pressed', !q.own && i === S.level); b.onclick = () => { S.level = i; S.run = 0; save(); next(); }; return b; }));
   $('need').textContent = `Take ${G.need === Math.max(q.n.length, q.s.length) ? 'all ' : ''}${tr(G.need)}`; $('won').textContent = `${G.won} won`;
   const lead = !G.now, act = G.over || busy ? null : lead ? G.turn : reverse(G.now.h);
   for (const h of 'NS') { const box = $(h === 'N' ? 'hn' : 'hs'), row = box.querySelector('.hand'), cards = G[h].replace(trick?.[h] || '-', ''); box.classList.toggle('on', act === h); row.replaceChildren(...[...cards].map(c => { const b = face(c, 'button'); b.disabled = act !== h; b.onclick = () => lead ? play(c) : follow(c); return b; })); if (!cards) row.append(el('span', 'void', 'No cards left')); }
-  $('mid').replaceChildren(...[['N', 'n'], ['W', 'w'], ['E', 'e'], ['S', 's']].map(([h, a]) => { const d = el('div'); d.style.gridArea = a; if (trick && h in trick) { const c = trick[h] ? face(trick[h]) : el('div', 'none', 'no card'); if (trick.by === h) c.classList.add('win'); d.append(c); } if (h === 'W' || h === 'E') d.append(h === 'W' ? 'West' : 'East'); return d; }));
-  const o = reverse(G.turn); $('cross').hidden = !(act && lead && G[o]); $('cross').textContent = G.turn === 'S' ? 'Go to dummy with a side entry' : 'Go back to declarer with a side entry';
+  $('mid').replaceChildren(...[['N', 'n'], ['W', 'w'], ['E', 'e'], ['S', 's']].map(([h, a]) => { const d = el('div'); d.style.gridArea = a; if (trick && h in trick) { const c = trick[h] ? face(trick[h]) : off(toss(h)); if (trick.by === h) c.classList.add('win'); d.append(c); } if (h === 'W' || h === 'E') d.append(h === 'W' ? 'West' : 'East'); return d; }));
+  const o = reverse(G.turn); for (const [i, h] of [['cn', 'N'], ['cs', 'S']]) $(i).classList.toggle('off', !(act && lead && G[o] && o === h));
   const T = G.tricks.at(-1), us = T && 'NS'.includes(T.by); $('say').textContent = say ?? (G.over ? '' : !act ? '' : !lead ? `Play a card from ${who(act)}.` : !T ? `The lead is in ${who(G.turn)}. Lead a card.` : T.moved ? `You crossed to ${who(G.turn)}. Lead a card.` : us ? `${T.by === 'N' ? 'Dummy' : 'Your hand'} won${T.by === G.turn ? '' : ', but has no cards left'}. Lead from ${who(G.turn)}.` : `${T.by === 'W' ? 'West' : 'East'} won and switched. You’re back in with a side suit, in ${who(G.turn)}.`);
 }
 async function play(c) {
-  if (busy || G.now || G.over) return; const h = G.turn, g = G; busy = true; trick = { [h]: c }; draw(''); await wait(350); if (g !== G) return;
+  if (busy || G.now || G.over) return; const h = G.turn, g = G; busy = true; thrown = {}; trick = { [h]: c }; draw(''); await wait(350); if (g !== G) return;
   const two = G.lead(c); trick = { ...trick, [h === 'S' ? 'W' : 'E']: two }; busy = false;
   if (!G[reverse(h)]) { draw(''); return follow(''); } draw();
 }
@@ -29,7 +32,7 @@ async function follow(c) {
   if (busy || !G.now) return; const o = reverse(G.now.h), g = G; busy = true; trick = { ...trick, [o]: c }; draw(''); await wait(350); if (g !== G) return;
   const T = G.follow(c); trick = T; busy = false; if (G.over) end(); draw(); if (G.over && innerWidth < 860) $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-$('cross').onclick = () => { G.cross(); trick = null; if (G.tricks.length) G.tricks.at(-1).moved = true; draw(G.tricks.length ? undefined : `You crossed to ${who(G.turn)}. Lead a card.`); document.querySelector('.on .c')?.focus({ preventScroll: true }); };
+$('cn').onclick = $('cs').onclick = () => { G.cross(); trick = null; if (G.tricks.length) G.tricks.at(-1).moved = true; draw(G.tricks.length ? undefined : `You crossed to ${who(G.turn)}. Lead a card.`); document.querySelector('.on .c')?.focus({ preventScroll: true }); };
 
 function end() {
   const ok = !G.mistake, r = $('res'), m = G.mistake, first = !tried; tried = true; let up = false;
