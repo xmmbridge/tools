@@ -11,6 +11,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/diagrams/` | Hand diagram maker |
 | `public/pbn/` | PBN editor |
 | `public/timer/` | Teammatch timer |
+| `public/dealer/` | Hand dealer |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -66,7 +67,7 @@ The lead stays with the hand that won the last trick. The side entry button move
 - `extras.js` handles card play, turning boards and LIN files. Check it with `node tests/extras.js`.
 - Diagram pictures use `diagrams/draw.js` and its saved style, so they match the Hand diagram maker.
 - `app.js` runs the page. It uses `diagrams/formats.js` to work out declarer from the auction.
-- `dd-worker.js` runs the double-dummy solver in the background. `dds.js` is the npm package `bridge-dds` 1.4.0, bundled with esbuild (Apache License 2.0). It needs `'wasm-unsafe-eval'` in the security headers.
+- `dd-worker.js` runs the double-dummy solver in the background. `dds.js` (also used by the hand dealer) is the npm package `bridge-dds` 1.4.0, bundled with esbuild (Apache License 2.0). It needs `'wasm-unsafe-eval'` in the security headers.
 - Changing a hand removes stored double-dummy results, because they belong to the old cards.
 
 ## Teammatch timer
@@ -76,6 +77,14 @@ The lead stays with the hand that won the last trick. The side entry button move
 - `app.js` runs the page. It re-reads the file every 3 seconds, which needs Chrome or Edge on a computer. Other browsers get a plain timer.
 
 Times one round. Never commit a real `.bws` file, because it holds players' names.
+
+## Hand dealer
+
+- `deal.js` deals, checks themes, picks the contract a hand is judged on, scores difficulty, and writes PBN and zip files. Check it with `node tests/dealer.js`. Random numbers come from the browser's secure source.
+- `worker.js` makes one board at a time in the background, using the solver in `pbn/dds.js` when needed.
+- `app.js` runs the page. Settings and saved themes stay in the browser.
+
+Difficulty is a rough guide: game from 24 points, slam from 32. It plays each hand out double dummy and counts how often the side that can succeed has to avoid the textbook card or choose from few good ones. The limits are in `levelOf`.
 
 ## Run it locally
 

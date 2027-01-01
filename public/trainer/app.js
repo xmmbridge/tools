@@ -79,7 +79,8 @@ function parse(a, b) {
 function mine(a, b, t) {
   try { const [n, s] = parse(a, b), top = Math.max(n.length, s.length); if (!(t >= 1 && t <= top)) throw `Choose between 1 and ${tr(top)}.`; Suit.begin(6000); let p; try { p = Suit.best(Suit.setup(n, s), t).p; } catch (e) { if (e instanceof Suit.TooBig) throw 'That suit takes too long to work out. Try one with fewer gaps.'; throw e; } if (p < 1e-9) throw `${tr(t)[0].toUpperCase() + tr(t).slice(1)} can’t be made with those cards.`; $('err').textContent = ''; begin(n, s, t, true); return true; } catch (e) { if (typeof e !== 'string') throw e; $('err').textContent = e; return false; }
 }
-$('of').onsubmit = e => { e.preventDefault(); if (mine($('on').value, $('os').value, +$('ot').value)) scrollTo({ top: 0, behavior: 'smooth' }); };
+$('of').onsubmit = e => e.preventDefault(); $('of').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('og').click(); } };
+$('og').onclick = () => { if (mine($('on').value, $('os').value, +$('ot').value)) scrollTo({ top: 0, behavior: 'smooth' }); };
 progress();
 const given = location.hash.slice(1).split('/'); if (given.length !== 3 || !mine(...given.slice(0, 2).map(x => x === '-' ? '' : x), +given[2])) next();
 addEventListener('hashchange', () => { const g = location.hash.slice(1).split('/'); if (g.length === 3) mine(...g.slice(0, 2).map(x => x === '-' ? '' : x), +g[2]); });
