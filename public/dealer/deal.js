@@ -101,11 +101,12 @@ function pbn(boards, event, date, fixed) {
   }
   return out.join('\r\n');
 }
-const PLACES = ['set', 'sets', 'boards', 'level', 'date'];
-function fileNames(pattern, o) { // o: {sets, boards, level, date}
-  const wide = Math.max(2, String(o.sets).length), d = o.date, base = pattern.trim() || 'Hands [set]', many = o.sets > 1 && !/\[set\]/i.test(base) ? base + ' [set]' : base;
-  const fill = (s, set) => s.replace(/\[(\w+)\]/g, (m, k) => ({ set, sets: o.sets, boards: o.boards, level: o.level || 'Random', date: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` })[k.toLowerCase()] ?? m).replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 120) || 'Hands';
-  const pad = n => String(n).padStart(wide, '0'); return { files: Array.from({ length: o.sets }, (_, i) => fill(many, pad(i + 1))), zip: fill(many, o.sets > 1 ? pad(1) + '-' + pad(o.sets) : pad(1)) };
+const PLACES = ['set', 'pbn', 'sets', 'boards', 'level', 'date'];
+function fileNames(pattern, o) { // o: {sets, pbns, boards, level, date}. One folder per set, when a set has several files and there are several sets.
+  const pbns = o.pbns || 1, d = o.date, base = pattern.trim() || 'Hands [set]', part = o.sets > 1 && !/\[set\]/i.test(base) ? base + ' [set]' : base, many = pbns > 1 && !/\[pbn\]/i.test(part) ? part + ' PBN [pbn]' : part;
+  const fill = (s, set, pbn) => s.replace(/\[(\w+)\]/g, (m, k) => ({ set, pbn, sets: o.sets, boards: o.boards, level: o.level || 'Random', date: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` })[k.toLowerCase()] ?? m).replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 120) || 'Hands';
+  const pad = (n, top) => String(n).padStart(Math.max(2, String(top).length), '0'), span = top => top > 1 ? pad(1, top) + '-' + pad(top, top) : pad(1, top), folders = o.sets > 1 && pbns > 1;
+  return { files: Array.from({ length: o.sets * pbns }, (_, i) => fill(many, pad(Math.floor(i / pbns) + 1, o.sets), pad(i % pbns + 1, pbns))), folders: folders ? Array.from({ length: o.sets }, (_, i) => 'Set ' + pad(i + 1, o.sets)) : null, zip: fill(many, span(o.sets), span(pbns)) };
 }
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ n >>> 1 : n >>> 1; return n >>> 0; }), crc = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ c >>> 8; return ~c >>> 0; };
 function zip(files, date) { // files: [[name, text], ...]. Stored without compression, which every system can open.
