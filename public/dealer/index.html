@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hand dealer | xmmbridge tools</title>
+<meta name="description" content="Deal any number of bridge hands into PBN files, at random, by theme or by difficulty.">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+:root{--bg:#1c4631;--deep:#123324;--ink:#f5f3ea;--soft:#c3d3c4;--go:#ffd34d;--line:#3b6a50;--cink:#16211b;--red:#c8102e}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+header>div,main{max-width:1180px;margin:auto;padding-inline:16px}header{background:var(--deep);padding:6px 0 14px}
+a{color:var(--ink)}#home{min-height:40px;display:inline-flex;align-items:center}h1{font-size:clamp(26px,3.6vw,36px);line-height:1.05;font-weight:800;margin:0}h2{font-size:20px;line-height:1.2;font-weight:800;margin:0}p{margin:0;max-width:62ch}
+button,input,select{font:inherit}button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--line);color:var(--ink);font-weight:600;cursor:pointer}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--go);outline-offset:2px}.main{background:var(--go);color:#221b00}.big{font-size:20px;min-height:54px;padding-inline:32px}
+main{padding-block:18px 44px;display:grid;gap:24px}form,#out{display:grid;gap:18px;align-content:start}
+.f{display:grid;gap:5px}.f>span,.f>label,legend{font-weight:600}.hint{font-size:14px;color:var(--soft)}.hint:empty{display:none}
+input[type=text],input[type=number],select{width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:8px;background:#fff;color:var(--cink);color-scheme:light;font-weight:600}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.three .f{align-content:end}.three label{line-height:1.25}
+#places{display:flex;flex-wrap:wrap;gap:6px}#places button{min-height:36px;padding:4px 10px;font-size:14px}
+#level{display:flex;background:var(--deep);border-radius:8px;padding:4px;gap:4px}#level button{flex:1;padding-inline:6px;background:none}#level [aria-pressed=true]{background:var(--go);color:#221b00}
+.checks{display:grid;gap:2px;border:0;padding:0;margin:0}.checks label{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:center;min-height:44px;cursor:pointer}.checks input{width:22px;height:22px;accent-color:var(--go)}.checks .off{opacity:.55;cursor:default}.checks small{display:block;font-size:14px;color:var(--soft)}
+.panel{background:var(--deep);border-radius:12px;padding:14px;display:grid;gap:12px}
+#own table{border-collapse:collapse;width:100%}#own th{font-size:14px;font-weight:600;text-align:left;padding:2px 4px}#own td{padding:3px 2px}#own input[type=text]{min-height:42px;padding:4px 4px;text-align:center}#own input[type=checkbox]{width:22px;height:22px;accent-color:var(--go);display:block;margin:auto}#own thead th{text-align:center}#own .r{color:#ff9d9d}#own .bad{outline:3px solid #ff8a80}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row input[type=text]{flex:1 1 150px;width:auto}
+#err{color:var(--go);font-weight:600}#err:empty{display:none}
+#out{background:var(--deep);border-radius:14px;padding:18px}progress{width:100%;height:16px;accent-color:var(--go)}#files{margin:0;padding-left:0;list-style:none;font-size:15px;color:var(--soft);overflow-wrap:anywhere}
+#hands{grid-column:1/-1;display:grid;gap:12px}#recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}#hands select{max-width:420px}
+.rb{display:grid;grid-template:"i n t" "w . e" "p s c"/minmax(0,.9fr) minmax(0,1.05fr) minmax(100px,auto);gap:2px 8px;justify-items:start;background:#fff;color:var(--cink);padding:10px 12px;border-radius:10px;font-weight:700;font-size:15px;line-height:1.3;white-space:nowrap}.rb i{font-style:normal}.red{color:var(--red)}.rb .x{font-weight:400;font-size:13px;color:#4b5a50}.rb .x b{display:block;font-size:22px;line-height:1.1;color:var(--cink)}
+.dd{border-collapse:collapse;font-size:11.5px;line-height:1.25;text-align:center;font-weight:600}.dd td,.dd th{padding:0 2px;min-width:15px}.dd th{color:#4b5a50}.dd th.red{color:var(--red)}.dd td{border-top:1px solid #dde4dc}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 400px;column-gap:32px}#out{position:sticky;top:16px;align-self:start}main:has(#hands:not([hidden])) #out{position:static}}
+@media(max-width:560px){#own table,#own thead,#own tbody{display:block}#own tr{display:grid;grid-template-columns:1.7fr repeat(4,1fr) 1.25fr;gap:0 4px;align-items:center;padding-bottom:6px}#own tbody th{grid-column:1/-1}#own thead th:first-child{display:none}#own thead{position:relative}#own th{padding:2px 0}#own td{padding:0}#own thead th{font-size:13px}#own input[type=text]{padding:4px 2px}}
+</style></head><body>
+<header><div><a id="home" href="/">← All tools</a><h1>Hand dealer</h1></div></header>
+<main><form id="f" autocomplete="off">
+<div class="three"><div class="f"><label for="sets">Sets</label><input id="sets" type="number" inputmode="numeric" min="1" max="200"></div><div class="f"><label for="pbns">PBN files in each set</label><input id="pbns" type="number" inputmode="numeric" min="1" max="50"></div><div class="f"><label for="boards">Boards in each PBN</label><input id="boards" type="number" inputmode="numeric" min="1" max="128"></div></div>
+<div class="f"><label for="name">File name</label><input id="name" type="text" maxlength="100" spellcheck="false"><div id="places" role="group" aria-label="Add to the name"></div><p class="hint" id="eg" role="status"></p></div>
+<div class="f"><label for="theme">Hands</label><select id="theme"></select><p class="hint" id="about"></p></div>
+<div id="own" class="panel" hidden><div class="f"><label for="sits">The main hand sits</label><select id="sits"><option value="dealer">With the dealer, so it moves round the table</option><option value="N">North on every board</option><option value="E">East on every board</option><option value="S">South on every board</option><option value="W">West on every board</option></select></div>
+<table><thead><tr><th></th><th>Points</th><th>♠</th><th class="r">♥</th><th class="r">♦</th><th>♣</th><th>Balanced</th></tr></thead><tbody id="ob"></tbody></table><p class="hint">Write 5 for exactly five, 5+ for five or more, 15-17 for a range, and leave the rest empty.</p>
+<div class="row"><input id="oname" type="text" maxlength="40" placeholder="Name this theme" aria-label="Theme name"><button type="button" id="osave">Save theme</button><button type="button" id="odel" hidden>Delete theme</button></div></div>
+<div id="fix" class="panel" hidden><div class="pair"><div class="f"><label for="con">Contract</label><select id="con"></select></div><div class="f"><label for="by">Declarer</label><select id="by"><option value="2">South</option><option value="3">West</option><option value="0">North</option><option value="1">East</option></select></div></div></div>
+<div class="f"><span id="ll">Difficulty</span><div id="level" role="group" aria-labelledby="ll"></div><p class="hint" id="lh"></p></div>
+<fieldset class="checks"><label><input type="checkbox" id="share"><span>Share the hands evenly<small id="sh"></small></span></label><label><input type="checkbox" id="pass"><span>Skip hands that would be passed out</span></label><label><input type="checkbox" id="dd"><span>Add double-dummy results<small>Dealing takes longer.</small></span></label><label><input type="checkbox" id="carry"><span id="cl"></span></label></fieldset>
+<p id="err" role="alert"></p><div><button type="button" id="go" class="main big">Deal</button></div></form>
+<section id="out" aria-live="polite"><h2 id="ot">Ready to deal</h2><p id="op"></p><progress id="bar" max="1" value="0" hidden></progress><div class="row"><button id="stop" hidden>Stop</button><button id="get" class="main big" hidden></button><button id="peek" hidden>Show hands</button></div><ul id="files"></ul></section>
+<section id="hands" hidden><h2>Hands</h2><select id="which" aria-label="File to show"></select><div id="recs"></div></section></main>
+<script src="deal.js"></script><script src="app.js"></script>
+</body></html>
