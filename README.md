@@ -23,6 +23,8 @@ Always write the ten as T, never 10.
 3. In `public/index.html`, copy a tool's `<li>` into the group it belongs to, and change its link, picture and text. Start a new group with a `<section>` when a tool fits none of them.
 4. Push to a branch, check the Netlify preview, then merge to `main` to go live.
 
+A card can also link to someone else's site, like Superlegit's BBO match viewer. Credit the maker, add ↗ and open it in a new tab.
+
 The security headers also block loading from, or sending to, other websites. A tool that needs one must add it to `netlify.toml`.
 
 ## Synrey to LIN
