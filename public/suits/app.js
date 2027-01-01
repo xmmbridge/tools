@@ -28,12 +28,11 @@ function got({data: d}) {
   else $('now').innerHTML = `<p>${d.slow ? 'This holding takes too long to work out.' : 'Something went wrong. Please try again.'}</p>`;
 }
 function targets() {
-  $('ht').textContent = `${hol(hand.n)} opposite ${hol(hand.s)}: how many tricks do you need?`;
-  const top = Math.max(hand.n.length, hand.s.length), done = rows.length > top;
-  $('targets').innerHTML = [...Array.from({length: top}, (_, k) => top - k), AVG].map(q => {
-    const r = rows.find(x => x.need === q), ok = r && r.p !== null, v = !r ? '…' : !ok ? 'Too slow' : q === AVG ? r.p.toFixed(2) : pc(r.p), f = !ok ? 0 : q === AVG ? r.p / top : r.p;
-    return `<button class="t" data-q="${q}" aria-pressed="${q === need}" ${done && ok && r.p > 0 ? '' : 'disabled'}><span>${q === AVG ? 'Best average' : q === top ? `All ${q}` : `${q} or more`}</span><span class="bar"><i style="width:${f * 100}%"></i></span><b>${v}</b></button>`;
-  }).join('');
+  $('ht').textContent = `${hol(hand.n)} opposite ${hol(hand.s)}: tricks needed`;
+  const top = Math.max(hand.n.length, hand.s.length), done = rows.length > top, p = q => { const r = rows.find(x => x.need === q); return r ? r.p : undefined; };
+  // Once solved, leave out targets that add nothing: below the first certain one, and all but one of the impossible ones
+  let list = Array.from({length: top}, (_, k) => top - k); if (done) { const sure = list.find(q => p(q) > 1 - 1e-9), none = list.filter(q => p(q) === 0).pop(); list = list.filter(q => !(sure && q < sure) && !(p(q) === 0 && q !== none)); }
+  $('targets').innerHTML = [...list, AVG].map(q => { const v = p(q); return `<button class="t" data-q="${q}" aria-pressed="${q === need}" ${done && v > 0 ? '' : 'disabled'}><span>${q === AVG ? 'Average' : q === top ? `All ${q}` : `${q}+`}</span><b>${v === undefined ? '…' : v === null ? 'Too slow' : q === AVG ? v.toFixed(2) : pc(v)}</b></button>`; }).join('');
 }
 function choose(q) { need = q; targets(); $('detail').hidden = false; $('lay').hidden = true; lines = []; $('lines').innerHTML = ''; $('past').innerHTML = ''; $('now').textContent = 'Working it out…'; send({type: 'lines', n: hand.n, s: hand.s, need}); }
 function say(t) {
@@ -42,8 +41,8 @@ function say(t) {
 }
 function line(k) {
   cur = k; const l = lines[k], avg = need === AVG;
-  $('lines').innerHTML = lines.slice(0, 8).map((x, i) => `<button data-k="${i}" aria-pressed="${i === k}"><span>${say(x.text)}</span><b>${avg ? x.p.toFixed(2) : pc(x.p)}</b></button>`).join('');
-  $('lay').hidden = !hand.miss; $('rh').textContent = avg ? 'Tricks' : 'Result'; $('lh').textContent = avg ? 'Tricks in each layout' : `Works in ${pc(l.p)} of layouts`;
+  $('lines').innerHTML = lines.slice(0, 6).map((x, i) => `<button data-k="${i}" aria-pressed="${i === k}"><span>${say(x.text)}</span><b>${avg ? x.p.toFixed(2) : pc(x.p)}</b></button>`).join('');
+  $('lay').hidden = !hand.miss; $('lay').classList.remove('all'); $('more').hidden = l.layouts.length < 9; $('more').textContent = `Show all ${l.layouts.length} layouts`; $('rh').textContent = avg ? 'Tricks' : 'Result'; $('lh').textContent = avg ? 'Tricks in each layout' : `Works in ${pc(l.p)} of layouts`;
   $('rows').innerHTML = l.layouts.map(x => `<tr class="${!avg && !x.r ? 'no' : ''}"><td>${x.w}</td><td>${x.e}</td><td>${pc(x.p)}</td><td>${avg ? x.r : x.r ? 'Works' : 'Fails'}</td></tr>`).join('');
   $('xs').textContent = small.length && !'AKQJ'.includes(small[0]) ? `x is any of the ${small.map(nm).join(' ')}.` : '';
   restart();
@@ -69,6 +68,7 @@ $('now').onclick = e => {
   else if (o.end) $('now').innerHTML = `<p class="end">${o.end === 'made' ? `Target reached with ${tr(tricks)}.` : `${o.end === 'rest' && o.top ? 'The rest are winners. ' : ''}You take ${tr(tricks + (o.end === 'rest' ? o.top : 0))}.`}</p>`;
   else { $('now').textContent = 'Working it out…'; send({type: 'trick', ...o.next}); }
 };
+$('more').onclick = () => { $('lay').classList.add('all'); $('more').hidden = true; };
 $('again').onclick = () => { if (lines.length) restart(); };
 $('targets').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.q === AVG ? AVG : +b.dataset.q); };
 $('lines').onclick = e => { const b = e.target.closest('button'); if (b) line(+b.dataset.k); };
