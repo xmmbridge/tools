@@ -35,33 +35,47 @@ const Trainer = (() => {
     const can = (w, s, x) => x < 0 ? !gone[s].some((_, y) => held(w, s, y) > 0) : held(w, s, x) > 0;
     const card = (x, not) => { if (x < 0) return ''; const c = pos0.ranksG[x].filter(y => opp.includes(y) && y !== not), hon = c.filter(y => 'AKQJT'.includes(y)); return hon.includes(c[0]) ? hon[Math.floor(rnd() * hon.length)] : c[c.length - 1]; };
     const played = (s, x) => { for (const w of layouts()) if (!can(w, s, x)) alive[w] = 0; if (x >= 0) gone[s][x]++; };
+    // The best plan that starts with these plays. Among plans with equal odds overall, take the one that does best from here:
+    // two can tie because one gives up this position to gain in another that never came up.
+    const sure = path => { const list = following(st0, need, path).map(v => ({v, p: Suit.chance(p, v), here: 0})), m = Math.max(...list.map(x => x.p)); let b = null; for (const x of list) { if (x.p < m - EPS) continue; for (const w of layouts()) if (has(x.v, w)) x.here += p[w]; if (!b || x.here > b.here) b = x; } return b; };
     // Mark a choice. advice() says what would have been better, and is only asked for at the first mistake.
-    function mark(next, advice) { const b = best(next); if (b.p < G.yours - EPS) { if (!G.mistake) { G.mistake = {trick: G.tricks.length + 1, ...advice(toNow(top.v))}; plan = top.v; for (let w = 0; w < st0.W; w++) if (!has(plan, w)) alive[w] = 0; } G.yours = b.p; } top = b; path = next; }
+    function mark(next, advice) {
+      if (!G.mistake) top = sure(path); const b = sure(next), lost = b.p < G.yours - EPS, here = !G.mistake && b.here < top.here - EPS;
+      if ((lost || here) && !G.mistake) {
+        const list = following(st0, need, next), safe = ws => list.some(v => ws.every(w => has(v, w))), rest = layouts(w => has(top.v, w)); // can it still lose, from here?
+        if (!safe(layouts())) { G.mistake = {trick: G.tricks.length + 1, ...advice(toNow(top.v))}; plan = top.v; if (!safe(rest)) for (let w = 0; w < st0.W; w++) if (!has(plan, w)) alive[w] = 0; }
+      }
+      if (lost) G.yours = b.p; else if (here && G.mistake) G.yours -= top.here - b.here;
+      top = b; path = next;
+    }
+    // Advice has to pass the same test as the student's own card. `first` is the solver's natural pick.
+    const advise = (first, all, as) => [first, ...all].find(x => { const b = sure(as(x)); return b.p >= G.yours - EPS && b.here >= top.here - EPS; }) || first;
     const good = () => G.mistake ? null : w => has(top.v, w), set1 = (ws, map) => { const q = new Uint32Array(map ? map.len : st.len); for (const w of ws) set(q, map ? map.f[cur[w]] : cur[w]); return q; };
     // How natural a defender's card is: low as second hand, and as fourth hand the cheapest card that wins
     const lowest = (w, s) => { for (let x = st0.g.length - 1; x >= 0; x--) if (held(w, s, x) > 0) return x; return -1; };
+    const any = s => layouts().flatMap(w => choices().filter(x => can(w, s, x)).map(x => [p[w], x])); // nothing left that is sure to beat the student: just follow suit
     function second(h, i) {
       const s = h === 'S' ? 'W' : 'E', list = [], ok = choices().filter(x => { const ws = layouts(w => can(w, s, x)); if (!ws.length) return false; if (!G.mistake) return true; const q = set1(ws); return !blocks(h === 'N' ? st.s : st.n).some(t => Suit.fourth(st, h, i, now(x), t, need - G.won).some(v => inside(q, v))); });
       for (const w of layouts(good())) for (const x of ok) if (can(w, s, x)) list.push([p[w] * (x === lowest(w, s) ? 1 : x >= 0 && now(x) < i ? .2 : .03), x]);
-      return draw(list)[1];
+      return draw(list.length ? list : any(s))[1];
     }
     function fourthHand(h, i, a, t) {
       const W = h === 'N', s = W ? 'W' : 'E', ni = h === 'N' ? i : t, sj = h === 'N' ? t : i, us = Math.min(ni < 0 ? 99 : ni, sj < 0 ? 99 : sj), list = [], theirs = a >= 0 && a < us;
       const ok = choices().filter(x => { const ws = layouts(w => can(w, s, x)); if (!ws.length) return false; if (!G.mistake) return true; const b = now(x), r = step(st, ni, sj, W ? b : a, W ? a : b), q = set1(ws, {len: r.nx.len, f: r.map}); return !plans(r.nx, need - G.won - r.won).some(v => inside(q, v)); });
       for (const w of layouts(good())) { const mine = ok.filter(x => can(w, s, x)), cheap = theirs ? -9 : Math.max(-9, ...mine.filter(x => x >= 0 && now(x) < us)), pick = cheap > -9 ? cheap : lowest(w, s); for (const x of mine) list.push([p[w] * (x === pick ? 1 : .04), x]); }
-      return draw(list)[1];
+      return draw(list.length ? list : any(s))[1];
     }
     G.cross = () => { if (G[other(G.turn)] && !G.now && !G.over) { G.turn = other(G.turn); G.crossed++; } };
     // The student leads card c from the hand on lead. Returns second hand's card ('' when showing out).
     G.lead = c => {
-      const h = G.turn, i = block(ranks(h), c); mark([...path, {h, i}], R => { const [bh, bi] = Suit.leadChoice(st, need - G.won, R), x = ranks(bh)[bi]; return {part: 'lead', from: h, played: c, better: bi === Suit.lowest(bh === 'N' ? st.n : st.s) ? x[x.length - 1] : x[0], hand: bh}; });
+      const h = G.turn, i = block(ranks(h), c); mark([...path, {h, i}], R => { const old = path, [bh, bi] = advise(Suit.leadChoice(st, need - G.won, R), Suit.leads(st).reverse(), ([h, i]) => [...old, {h, i}]), x = ranks(bh)[bi]; return {part: 'lead', from: h, played: c, better: bi === Suit.lowest(bh === 'N' ? st.n : st.s) ? x[x.length - 1] : x[0], hand: bh}; });
       const x = second(h, i), q = card(x), a = now(x); played(h === 'S' ? 'W' : 'E', x);
       G.now = {h, c, i, a, second: q}; path = [...path.slice(0, -1), {h, i, a}]; return q;
     };
     // The student plays card c from the other hand ('' when it has none). Finishes the trick.
     G.follow = c => {
       const {h, i, a} = G.now, o = other(h), t = c ? block(ranks(o), c) : -1, before = path.slice(0, -1);
-      mark([...before, {h, i, a, t}], R => { const bt = Suit.thirdChoice(st, h, i, a, need - G.won, R), x = ranks(o)[bt]; return {part: 'third', from: o, played: c, better: bt === Suit.lowest(o === 'N' ? st.n : st.s) ? x[x.length - 1] : x[0], hand: o}; });
+      mark([...before, {h, i, a, t}], R => { const bt = advise(Suit.thirdChoice(st, h, i, a, need - G.won, R), blocks(o === 'N' ? st.n : st.s).reverse(), t => [...before, {h, i, a, t}]), x = ranks(o)[bt]; return {part: 'third', from: o, played: c, better: bt === Suit.lowest(o === 'N' ? st.n : st.s) ? x[x.length - 1] : x[0], hand: o}; });
       const x = fourthHand(h, i, a, t), d = card(x, G.now.second), b = now(x); played(h === 'S' ? 'E' : 'W', x);
       const W = h === 'N' ? b : a, E = h === 'N' ? a : b, r = step(st, h === 'N' ? i : t, h === 'N' ? t : i, W, E);
       const T = {h, [h]: G.now.c, [o]: c, [h === 'S' ? 'W' : 'E']: G.now.second, [h === 'S' ? 'E' : 'W']: d}, order = Suit.RANKS; T.by = ['N', 'S', 'E', 'W'].filter(s => T[s]).sort((x, y) => order.indexOf(T[x]) - order.indexOf(T[y]))[0];
@@ -70,12 +84,12 @@ const Trainer = (() => {
       const left = Math.max(G.N.length, G.S.length); if (G.won < need && opp.length && left) { pos = setup(G.N, G.S, opp.join('')); st = pos.st; if (st.key !== r.nx.key) throw new Error('lost track'); }
       if (!opp.length && G.won < need) G.won += left; // the rest are winners
       if (T.by === 'N' || T.by === 'S') G.turn = T.by; if (!G[G.turn]) G.turn = other(G.turn);
-      if (G.won >= need) G.over = 'made'; else if (!opp.length || G.won + left < need) G.over = 'failed'; if (G.over) finish(); return T;
+      if (G.won >= need) G.over = 'made'; else if (!opp.length || G.won + left < need) G.over = 'failed'; if (G.over === 'made') { G.mistake = plan = null; G.yours = G.best; } if (G.over) finish(); return T;
     };
     function finish() {
-      const ws = layouts(good()), w = draw((ws.length ? ws : layouts()).map(x => [p[x], x]))[1], W = G.tricks.map(t => t.W).filter(Boolean), E = G.tricks.map(t => t.E).filter(Boolean); G.w = w;
+      const ws = layouts(good()), w = draw((plan && ws.some(y => has(plan, y)) ? ws.filter(y => has(plan, y)) : ws.length ? ws : layouts()).map(x => [p[x], x]))[1], W = G.tricks.map(t => t.W).filter(Boolean), E = G.tricks.map(t => t.E).filter(Boolean); G.w = w;
       pos0.ranksG.forEach((b, x) => { const c = b.filter(y => opp.includes(y)), n = held(w, 'W', x); c.forEach((y, j) => (j >= c.length - n ? W : E).push(y)); });
-      const sort = x => x.sort((a, b) => Suit.RANKS.indexOf(a) - Suit.RANKS.indexOf(b)).join(''); G.W = sort(W); G.E = sort(E); if (plan) G.replay = replay(G.start, need, plan, w, G.W, G.E);
+      const sort = x => x.sort((a, b) => Suit.RANKS.indexOf(a) - Suit.RANKS.indexOf(b)).join(''); G.W = sort(W); G.E = sort(E); if (plan) { const inPlan = ws.filter(y => has(plan, y)); G.replay = !inPlan.length ? null : replay(G.start, need, plan, w, G.W, G.E); }
     }
     return G;
   }
