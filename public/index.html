@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>xmmbridge tools</title>
+<meta name="description" content="Small, free bridge tools from xmmbridge club.">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6d3ef,#2b1024);--ink:light-dark(#3a0a2a,#fbe6f6);--link:light-dark(#8d1160,#f3b6e5);--felt:#1c4631;--deep:#123324}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif}
+.in{width:100%;max-width:1040px;margin:auto;padding-inline:16px}
+.top{background:#fff}.top .in{padding-block:16px}.top img{display:block;width:min(230px,60vw);height:auto}
+main{flex:1;padding-block:clamp(28px,6vw,60px)}
+h1{font-size:clamp(36px,8vw,52px);line-height:1.05;font-weight:800;margin:0 0 24px}
+h2{font-size:clamp(25px,5vw,32px);line-height:1.1;font-weight:800;margin:0 0 10px}p{margin:0}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:20px}
+.tool{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));background:var(--felt);color:#f5f3ea;border-radius:14px;overflow:hidden;text-decoration:none}
+.tool svg{display:block;width:100%;height:100%;max-height:280px;background:var(--deep)}
+.txt{padding:clamp(20px,4vw,36px);align-self:center}.txt b{display:inline-flex;align-items:center;min-height:44px;margin-top:18px;padding:0 20px;border-radius:8px;background:#ffd34d;color:#221b00;font-weight:600}
+.tool:hover b{background:#ffe081}a:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+footer .in{display:flex;flex-wrap:wrap;gap:4px 24px;padding-block:16px 28px}footer a{color:var(--link);min-height:44px;display:inline-flex;align-items:center}
+</style></head><body>
+<header class="top"><div class="in"><a href="https://xmmbridge.club"><img src="/shared/logo.webp" width="1040" height="420" alt="xmmbridge club"></a></div></header>
+<main class="in">
+<h1>Bridge tools</h1>
+<ul>
+<!-- One <li> per tool. Copy this block to add another. -->
+<li><a class="tool" href="/synrey/">
+<svg viewBox="0 0 480 260" aria-hidden="true" font-family="Archivo,sans-serif" font-weight="800">
+<rect x="54" y="26" width="116" height="234" rx="16" fill="#0a0f0c"/><rect x="61" y="40" width="102" height="220" fill="#2d4a0a"/>
+<g fill="#fff" stroke="#9aa59d"><rect x="80" y="52" width="26" height="40" rx="3"/><rect x="90" y="52" width="26" height="40" rx="3"/><rect x="100" y="52" width="26" height="40" rx="3"/><rect x="110" y="52" width="26" height="40" rx="3"/></g>
+<rect x="76" y="112" width="72" height="72" fill="#203305"/><rect x="99" y="126" width="26" height="40" rx="3" fill="#fff"/><text x="112" y="154" font-size="22" text-anchor="middle" fill="#d3122f">♥</text>
+<g font-size="15"><text x="83" y="68" fill="#16211b">♠</text><text x="93" y="68" fill="#d3122f">♥</text><text x="103" y="68" fill="#16211b">♣</text><text x="118" y="76" fill="#d3122f">♦</text></g>
+<g fill="#fff" stroke="#9aa59d"><rect x="80" y="206" width="26" height="40" rx="3"/><rect x="90" y="206" width="26" height="40" rx="3"/><rect x="100" y="206" width="26" height="40" rx="3"/><rect x="110" y="206" width="26" height="40" rx="3"/></g>
+<path d="M192 140h44m-14-14 14 14-14 14" fill="none" stroke="#ffd34d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="260" y="52" width="176" height="176" rx="10" fill="#fff"/><g font-size="21" fill="#16211b"><text x="280" y="92">♠ A 9 5</text><text x="280" y="126"><tspan fill="#d3122f">♥</tspan> A 3 2</text><text x="280" y="160"><tspan fill="#d3122f">♦</tspan> A J 8 4</text><text x="280" y="194">♣ Q J 6</text></g>
+<rect x="382" y="66" width="42" height="26" rx="6" fill="#ffd34d"/><text x="403" y="85" font-size="16" text-anchor="middle" fill="#221b00">LIN</text>
+</svg>
+<div class="txt"><h2>Synrey to LIN</h2><p>Turn a screen recording of a Synrey hand into a BBO movie, with the deal, auction and play. The video stays on your device.</p><b>Open the converter</b></div>
+</a></li>
+</ul>
+</main>
+<footer><nav class="in" aria-label="More from xmmbridge"><a href="https://xmmbridge.club">Club site</a><a href="https://results.xmmbridge.club">Results</a><a href="https://quiz.xmmbridge.club">Bidding quiz</a></nav></footer>
+</body></html>

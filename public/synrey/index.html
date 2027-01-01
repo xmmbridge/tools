@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synrey to LIN | xmmbridge tools</title>
+<meta name="description" content="Turn a screen recording of a Synrey hand into a BBO LIN movie. The video is read on your device.">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+:root{--bg:#1c4631;--deep:#123324;--ink:#f5f3ea;--soft:#c3d3c4;--card:#fff;--cink:#16211b;--red:#d3122f;--go:#ffd34d;--line:#3b6a50}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main,header>div{max-width:1040px;margin:auto;padding:0 16px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;font-weight:800;margin:0}h2{font-size:20px;margin:0 0 10px;font-weight:800}
+p{margin:0;max-width:62ch}button,.btn,select,input,textarea{font:inherit}
+button,.btn{min-height:44px;padding:10px 18px;border:0;border-radius:8px;background:var(--line);color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--go);color:#221b00}:focus-visible{outline:3px solid var(--go);outline-offset:2px}button:disabled{opacity:.5}
+select,input,textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:var(--ink);font-size:16px}
+label{display:block;font-size:14px;color:var(--soft)}[hidden]{display:none!important}
+.red{color:var(--red)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--deep);padding:26px 0}header>div{display:grid;gap:14px}header p{color:var(--soft)}#home{color:var(--ink);min-height:44px;display:inline-flex;align-items:center;justify-self:start;margin:-12px 0 -8px}
+#drop{display:flex;flex-wrap:wrap;gap:12px;align-items:center}#file{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}#file:focus-visible+label{outline:3px solid var(--go);outline-offset:2px}
+label.btn{color:#221b00;font-size:16px}
+#work{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center}#work video{width:96px;border-radius:8px;background:#000;display:block}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:var(--go)}
+#err{background:#5b1420;border-radius:8px;padding:12px 14px}#err:empty{display:none}
+</style>
+<header><div>
+<a id="home" href="/">← All tools</a>
+<h1>Synrey to LIN</h1>
+<p>Start recording on the bidding screen, wait a second, then play the hand through. One hand per video. The video is read on this device and isn't uploaded.</p>
+<div id="drop"><input type="file" id="file" accept="video/*" multiple><label class="btn main" for="file">Choose recordings</label></div>
+<div id="work" hidden><video id="vid" muted playsinline preload="auto"></video><div><div id="stat" role="status"></div><div class="bar"><i id="fill"></i></div><button id="stop">Stop</button></div></div>
+<div id="err" role="alert"></div>
+</div></header>
+<style>
+main{padding-block:24px 48px;display:grid;gap:28px}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}#tabs button{flex:none}#tabs [aria-pressed=true]{background:var(--ink);color:var(--cink)}
+#top{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}#top b{font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.1}#top span{color:var(--soft)}
+#warn{background:var(--go);color:#221b00;border-radius:8px;padding:12px 16px;margin:0;list-style:none}#warn:empty{display:none}
+#acts{display:flex;flex-wrap:wrap;gap:10px}
+#table{display:grid;grid-template:". n ." "w c e" ". s ." / 1fr 1fr 1fr;gap:10px;max-width:640px;width:100%;margin:auto}
+.hand{background:var(--card);color:var(--cink);border-radius:8px;padding:8px 10px;font-size:clamp(14px,3.9vw,19px);line-height:1.35;font-weight:600}.hand small{display:block;font-size:13px;font-weight:400;color:#56635b}.hand div{white-space:nowrap}
+.hand.n{grid-area:n}.hand.s{grid-area:s}.hand.e{grid-area:e}.hand.w{grid-area:w}
+#mid{grid-area:c;background:var(--deep);border-radius:8px;display:grid;place-content:center;text-align:center;font-size:14px;padding:8px}#mid b{font-size:24px;line-height:1.2}
+#two{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+#auc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-weight:800}#auc span{border-radius:6px;padding:7px 2px;background:var(--card);color:var(--cink)}#auc .h{background:none;color:var(--ink);padding:2px}#auc .v{color:#ff9a9a}#auc .p{background:#5c9b34;color:#fff;font-size:14px;line-height:24px}#auc .x{background:#b5162b;color:#fff}#auc .xx{background:#2547b8;color:#fff}#auc .no{background:none}
+table{border-collapse:collapse;width:100%;background:var(--card);color:var(--cink);border-radius:8px;overflow:hidden;font-weight:600;text-align:center}th{font-size:14px;padding:8px 4px;background:#e6ece5}td{padding:6px 4px;border-top:1px solid #dde4dc}td.w{background:#ffe9a3}td.l::before{content:"▸";color:#56635b;margin-right:3px}td:first-child{color:#56635b;font-weight:400}
+.note{font-size:14px;color:var(--soft);margin-top:8px}
+#names{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+details{background:var(--deep);border-radius:8px;padding:4px 16px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}details>div{display:grid;gap:12px;padding-bottom:16px}#emsg{color:var(--go)}#emsg:empty{display:none}
+#lin{font:13px/1.5 ui-monospace,monospace;min-height:110px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--cink);padding:8px 16px;border-radius:8px;display:flex;gap:12px;align-items:center;max-width:92vw}
+</style>
+<main>
+<nav id="tabs" aria-label="Hands"></nav>
+<section id="empty"><p>No hands yet. Choose a recording to start.</p></section>
+<div id="view" style="display:grid;gap:24px">
+<div id="top"></div>
+<ul id="warn"></ul>
+<div id="acts"><a class="btn main" id="bbo" target="_blank" rel="noopener">Play in BBO viewer</a><button id="copy">Copy LIN</button><button id="save">Save this hand</button><button id="all">Save all hands</button></div>
+<div id="table"></div>
+<div id="two">
+<section><h2>Auction</h2><div id="auc"></div></section>
+<section><h2>Play</h2><table><thead><tr><th>Trick</th><th>West</th><th>North</th><th>East</th><th>South</th></tr></thead><tbody id="play"></tbody></table><p class="note">▸ marks the lead, yellow the winner.</p></section>
+</div>
+<section id="names"></section>
+<details id="edit"><summary>Edit hands, auction or play</summary><div><div id="fields" style="display:grid;gap:12px"></div><p id="emsg" role="alert"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="main" id="apply">Apply changes</button><button id="del">Delete this hand</button></div></div></details>
+<section><h2>LIN text</h2><textarea id="lin" readonly aria-label="LIN text"></textarea></section>
+</div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script src="engine.js"></script>
+<script src="templates.js"></script>
+<script src="app.js"></script>
+</body></html>
