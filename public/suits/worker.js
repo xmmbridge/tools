@@ -1,14 +1,14 @@
 // Runs the solver away from the page, so the screen never freezes.
 importScripts('solver.js');
 const LIMIT = 15000, {AVG, at} = Suit;
-const last = a => a[a.length - 1], nm = c => c === 'T' ? '10' : c;
+const last = a => a[a.length - 1];
 const side = (pos, h) => h === 'N' ? pos.ranksN : pos.ranksS, other = h => h === 'N' ? 'S' : 'N';
 const lowBlock = (pos, h) => Suit.lowest(h === 'N' ? pos.st.n : pos.st.s);
 
 // Some cards of one opposing block: "(K or Q)", "(2 of K Q J)", or x for small ones
 function some(cards, k, tail) {
   if (!k) return ''; if (tail && !'AKQJ'.includes(cards[0])) return Array(k).fill('x').join(' ');
-  const n = cards.map(nm); return k === n.length ? n.join(' ') : k === 1 ? `(${n.join(' or ')})` : `(${k} of ${n.join(' ')})`;
+  return k === cards.length ? cards.join(' ') : k === 1 ? `(${cards.join(' or ')})` : `(${k} of ${cards.join(' ')})`;
 }
 function layouts(pos, v) {
   const {st, p, ranksG} = pos, g = st.g.length, out = [];

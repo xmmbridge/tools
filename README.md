@@ -12,6 +12,8 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 
 ## Adding a tool
 
+Always write the ten as T, never 10.
+
 1. Make a folder in `public`, such as `public/my-tool/`, with its own `index.html`. Keep scripts in separate `.js` files, because the security headers block inline scripts.
 2. Design for phones and PCs alike: check it at 390px and 1280px wide, and use the extra width on PC to avoid scrolling.
 3. Copy the `<li>` block in `public/index.html` and change its link, picture and text.

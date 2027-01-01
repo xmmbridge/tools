@@ -218,6 +218,6 @@ const Synrey = (() => {
     SEATS.forEach(s => hands[s] = sortCards(hands[s]));
     return { dealer, vul, hands, calls, plays: tricks.flat().map(p => p.c), warn };
   }
-  const NAME = { N: 'North', E: 'East', S: 'South', W: 'West' }, show = c => ({ S: '♠', H: '♥', D: '♦', C: '♣' })[c[0]] + (c[1] === 'T' ? '10' : c[1]);
+  const NAME = { N: 'North', E: 'East', S: 'South', W: 'West' }, show = c => ({ S: '♠', H: '♥', D: '♦', C: '♣' })[c[0]] + c[1];
   return { load, Reader, Env, order, revoke, calibrate, strip, readStrip, readAuction, readText, contract, auctionError, winner, next, sortCards, show, NAME, SEATS, SUITS, RANKS, IW, RH, SH, RV, SV, boxed, bbox };
 })();
