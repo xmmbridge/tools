@@ -40,7 +40,7 @@ const Draw = (() => {
       for (const [s, dx, dy] of [['N', 0, -1], ['S', 0, 1], ['W', -1, 0], ['E', 1, 0]]) { const u = cx + dx * r * .66, v = cy + dy * r * .66, q = px * .6, vu = b.vul === 'Both' || b.vul.includes(s) && b.vul !== 'None'; if (vu) { g.fillStyle = '#c8102e'; g.beginPath(); g.roundRect(u - q, v - q, q * 2, q * 2, px * .22); g.fill(); } set(700, .9); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(s, u, v + px * .3); if (b.dealer === s) { g.fillRect(u - px * .3, v + px * .38, px * .6, px * .08); } g.textAlign = 'left'; }
     }
     if (footT) text(footT, 0, yF + base);
-    if (calls.length) { g.strokeStyle = ink; g.globalAlpha = .35; g.lineWidth = px * .06; g.beginPath(); g.moveTo(0, yA + lh); g.lineTo(aw * 4, yA + lh); g.stroke(); g.globalAlpha = 1; cols.forEach((s, i) => text(NAME[s], i * aw, yA + base, 700, .92)); calls.forEach((c, i) => { const k = i + shift, t = c === 'P' ? 'Pass' : c === 'X' ? 'Dbl' : c === 'XX' ? 'Rdbl' : c === '?' ? c : c[0] + sym[c[1]]; text(t, (k % 4) * aw, yA + lh * (1 + (k >> 2)) + base + px * .1); }); }
+    if (calls.length) { const xA = side ? Math.max(0, Math.min(W0 - aw * 4, x1 + Math.min(mid, hh * .86) / 2 - aw * 2)) : 0; /* centred under the compass */ g.strokeStyle = ink; g.globalAlpha = .35; g.lineWidth = px * .06; g.beginPath(); g.moveTo(xA, yA + lh); g.lineTo(xA + aw * 4, yA + lh); g.stroke(); g.globalAlpha = 1; cols.forEach((s, i) => text(NAME[s], xA + i * aw, yA + base, 700, .92)); calls.forEach((c, i) => { const k = i + shift, t = c === 'P' ? 'Pass' : c === 'X' ? 'Dbl' : c === 'XX' ? 'Rdbl' : c === '?' ? c : c[0] + sym[c[1]]; text(t, xA + (k % 4) * aw, yA + lh * (1 + (k >> 2)) + base + px * .1); }); }
     return {canvas: cv, w: W, h: H};
   }
 
