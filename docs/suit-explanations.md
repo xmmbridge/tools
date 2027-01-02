@@ -12,7 +12,7 @@ After a wrong line, in this order:
 2. Two boxes: the chance of their line and of the best line.
 3. **Your line, step by step**: what they played, trick by trick, then when that line wins. Closed by default.
 4. **The best line, step by step**: the whole plan, including what to do if a finesse loses or someone shows out, then when it wins. Closed by default.
-5. **Why the best line is better**: one sentence for the layouts only the best line wins, and one for those only theirs wins.
+5. **Why the best line is better**: one sentence that compares how many layouts each line catches, with the chances.
 6. One table of every layout that either line wins, with the two lines side by side.
 
 The point is why the right answer is right, not only what it is.
@@ -88,10 +88,7 @@ A real result, for AJT765 opposite Q432 needing all 6, where the student led the
     ],
     "when": "This line wins 50% of the time: whenever West has the K."
   },
-  "only": {
-    "best": {"p": 0.37, "text": ": whenever West has 2 or more cards, including the K."},
-    "yours": {"p": 0.13, "text": ": whenever East has the K alone."}
-  },
+  "why": "The best line catches 3 layouts (50%), while your line catches 2 layouts (26%).",
   "rows": [
     {"west": "K x", "east": "x", "p": 0.26, "yours": false, "best": true, "kind": "best", "met": true},
     {"west": "K x x", "east": "–", "p": 0.11, "yours": false, "best": true, "kind": "best", "met": false},
@@ -104,8 +101,7 @@ A real result, for AJT765 opposite Q432 needing all 6, where the student led the
 
 - `p` is a chance from 0 to 1. Use `Explain.percent(p)` to show it, so every number on the page rounds the same way.
 - `steps` are full sentences. Show them as a numbered list.
-- `only.best.text` and `only.yours.text` carry on from "Only the best line wins 37%". They start with `:` or `.`, so add no space or full stop.
-- `only.yours` is `null` when the student's line never wins a layout that the best line loses. Leave that sentence out.
+- `why` is the full sentence for the top of the comparison. A "layout" here is one row of the table.
 - `rows` are in the order to show: only the best line, only theirs, then both. Don't sort or cut them. There can be up to 48.
 - `met` marks the layout the student was up against.
 - `neither` is the chance that both lines lose.
@@ -115,7 +111,7 @@ A real result, for AJT765 opposite Q432 needing all 6, where the student led the
 - **Table columns:** West, East, Your line, Best line. Put the row's chance under each line that wins it, and a dash under one that doesn't. The bottom row is the total, which must equal `yours.p` and `best.p`.
 - **Colours:** green for `kind: 'best'`, yellow for `'yours'`, plain for `'both'`. The dashes say the same thing, so colour is never the only sign. Use the app's own colours and check both light and dark mode.
 - **Marked row:** `◂` after West's cards, with a line under the table saying what it means.
-- **Under the table:** "Neither line wins the other 37%. ◂ is the layout you met. Your odds assume best play after the cards you chose." Leave out the first sentence when `neither` is 0.
+- **Under the table:** "Neither line wins the other 37%. ◂ is the layout you met. Your line is the cards you played, carried over to the other layouts. Where they don't settle it, best play is assumed." Leave out the first sentence when `neither` is 0.
 - **Folding parts:** `<details>` with no `open`, so both start closed.
 - Write the ten as T, never 10.
 - It must work at 360 px wide. Let long holdings such as `(K or Q) x x` wrap, and keep the percentages on one line.
@@ -123,9 +119,13 @@ A real result, for AJT765 opposite Q432 needing all 6, where the student led the
 
 ## Words to keep
 
-- "whenever" means every layout of that kind is in the list. "In all of these" and "Each time" mean they share it, but other layouts do too. Don't swap them.
+- "whenever" means every layout of that kind is in the list. "Each time" means they share it, but other layouts do too. Don't swap them.
 - "Most often" in the best line means there are rarer cases it doesn't list.
-- The student's chance assumes best play after their mistake, so later slips don't make it look worse.
+- **How the student's line is judged.** It is the cards they played, carried over to every layout where things had gone the same way. So cashing the A and K and then leading low from Q93 doesn't get credit for the 3-3 breaks. Best play is assumed only where:
+  - the tricks left were certain
+  - an earlier trick was won by the other side
+  - second hand goes in with something higher
+  - the card was a sensible answer to something only seen at the table, such as a defender showing out
 - Don't ask an AI to rewrite these sentences when the page runs. They come from the solver, and a rewrite can make them wrong.
 
 If a sentence reads badly, fix it in `plan.js` or `explain.js` in `xmmbridge/tools` and copy the file across, so all three places stay the same.
