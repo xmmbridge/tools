@@ -16,4 +16,7 @@ for (const entries of [2, 3, 4]) { const q = room({ type: 'teams', entries, boar
   const g = R.games(q); assert.equal(g.length, d.matches.length); assert.equal(new Set(g.map(x => x.metadata.ScorerId)).size, g.length); for (const x of g) for (const rows of Object.values(x.travellers)) { assert.equal(rows.length, 2); assert.deepEqual(rows.map(y => y.ns), ['1', '2']); assert.equal(rows[0].nsPts, -rows[1].nsPts); for (const y of rows) for (const [side, t] of [['nsPlayers', y.ns], ['ewPlayers', y.ew]]) { const four = x.scores.find(s => s.team === t).players; assert.ok(y[side].split(' - ').every(n => four.includes(n))); } } }
 assert.equal(R.games(room({ type: 'teams', entries: 2, boards: 6 }, 'teams', strong))[0].title, 'T');
 const s = R.games(r)[0].metadata; assert.equal(s.Session.version, 2); assert.equal(s.Session.scores.length, 12); assert.equal(s.ScorerId, 'room-aaaaaaaaaaaaaaaa-1'); assert.deepEqual(R.games({ ...r, scores: [] }), []);
+// Every button the guides name has to exist, in the page or the planner
+{ const fs = require('fs'), rd = f => fs.readFileSync(`${__dirname}/../public/${f}`, 'utf8'), G = require('../public/room/guide.js'), all = rd('room/app.js') + rd('room/index.html') + rd('movements/index.html');
+  for (const g of Object.values(G)) for (const [, b] of JSON.stringify(g).matchAll(/\*\*(.+?)\*\*/g)) assert.ok(all.includes(`'${b}'`) || all.includes(`>${b}<`), `No button says "${b}"`); }
 console.log('All good');
