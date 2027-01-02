@@ -11,14 +11,15 @@ revoke all on schema rooms from public;
 create table rooms.room (
   id uuid primary key default gen_random_uuid(), code text not null unique, host text not null, -- host: hash of the host's token
   title text not null, mode text not null check (mode in ('mp', 'imps', 'teams')), plan jsonb not null, held date not null,
-  round int not null default 0, last int not null, version bigint not null default 1, made timestamptz not null default now()
+  round int not null default 0, last int not null, version bigint not null default 1, made timestamptz not null default now(),
+  pin text not null default '', misses int not null default 0, missed timestamptz not null default now() -- the host's PIN, for hosting from another device
 );
 create index on rooms.room (made);
 create table rooms.pair (
   room uuid not null references rooms.room on delete cascade, pair int not null, a text not null default '', b text not null default '',
   pin text, misses int not null default 0, primary key (room, pair)
 );
-create table rooms.phone (token text primary key, room uuid not null references rooms.room on delete cascade, pair int not null);
+create table rooms.phone (token text primary key, room uuid not null references rooms.room on delete cascade, pair int not null); -- pair 0: another device of the host's
 create index on rooms.phone (room);
 create table rooms.score (
   room uuid not null references rooms.room on delete cascade, round int not null, tbl int not null, board int not null, ns int not null, ew int not null,
@@ -73,7 +74,7 @@ end $$;
 
 create function public.room_create(p_title text, p_mode text, p_held date, p_plan jsonb, p_names jsonb default '[]', p_hands jsonb default '{}') returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare t text := rooms.token(); c text; r uuid; n int; l int; letters text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; h bytea;
+declare t text := rooms.token(); pin text := lpad((('x' || substr(rooms.token(), 1, 7))::bit(28)::int % 1000000)::text, 6, '0'); c text; r uuid; n int; l int; letters text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; h bytea;
 begin
   perform rooms.clear();
   if pg_column_size(p_plan) > 60000 or pg_column_size(p_hands) > 200000 or pg_column_size(p_names) > 10000 then return '{"error": "BIG"}'; end if;
@@ -94,10 +95,10 @@ begin
     h := decode(rooms.token(), 'hex'); select string_agg(substr(letters, get_byte(h, i) % 31 + 1, 1), '') into c from generate_series(0, 5) i;
     exit when not exists (select from rooms.room where code = c);
   end loop;
-  insert into rooms.room (code, host, title, mode, plan, held, last) values (c, rooms.hash(t), coalesce(nullif(rooms.tidy(p_title), ''), 'Bridge session'), p_mode, p_plan, p_held, l) returning id into r;
+  insert into rooms.room (code, host, pin, title, mode, plan, held, last) values (c, rooms.hash(t), pin, coalesce(nullif(rooms.tidy(p_title), ''), 'Bridge session'), p_mode, p_plan, p_held, l) returning id into r;
   insert into rooms.pair (room, pair, a, b) select r, i, rooms.tidy(p_names->(i - 1)->>0), rooms.tidy(p_names->(i - 1)->>1) from generate_series(1, n) i;
   insert into rooms.hand (room, board, hand) select r, k::int, v from jsonb_each(case when jsonb_typeof(p_hands) = 'object' then p_hands else '{}' end) x(k, v) where k ~ '^[0-9]{1,3}$' and k::int in (select g.board from rooms.games(p_plan) g);
-  return jsonb_build_object('code', c, 'token', t);
+  return jsonb_build_object('code', c, 'token', t, 'pin', pin);
 end $$;
 
 -- What someone with only the code may see: enough to pick a pair. Once it is over, they may see everything.
@@ -141,6 +142,18 @@ begin
   return jsonb_build_object('token', t, 'pair', p_pair, 'code', x.code);
 end $$;
 
+-- The host, on another device. Players know the code too, so 10 wrong PINs stop all tries for 15 minutes. The first device keeps working.
+create function public.room_back(p_code text, p_pin text) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare x rooms.room; t text := rooms.token();
+begin
+  select * into x from rooms.room where code = upper(trim(p_code)) and made > now() - interval '3 days' for update; if x.id is null then return '{"error": "CODE"}'; end if;
+  if x.misses >= 10 and x.missed > now() - interval '15 minutes' then return '{"error": "WAIT"}'; end if;
+  if x.pin = '' or x.pin is distinct from trim(p_pin) then update rooms.room set misses = case when x.misses >= 10 then 1 else x.misses + 1 end, missed = now() where id = x.id; return '{"error": "PIN"}'; end if;
+  if (select count(*) from rooms.phone f where f.room = x.id and f.pair = 0) >= 10 then return '{"error": "PHONES"}'; end if;
+  update rooms.room set misses = 0 where id = x.id; insert into rooms.phone (token, room, pair) values (rooms.hash(t), x.id, 0);
+  return jsonb_build_object('token', t, 'title', x.title);
+end $$;
+
 -- Everything one caller may know. me: a pair, 0 for the host, null for anyone with the code of a finished room.
 create function rooms.show(r uuid, me int) returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('v', x.version, 'code', x.code, 'title', x.title, 'mode', x.mode, 'held', x.held, 'plan', x.plan, 'round', x.round, 'last', x.last, 'me', me, 'ends', x.made + interval '3 days',
@@ -153,6 +166,7 @@ create function rooms.show(r uuid, me int) returns jsonb language sql stable set
     'hands', (select coalesce(jsonb_object_agg(h.board, h.hand), '{}') from rooms.hand h where h.room = r and (x.round > x.last or h.board in (
       select g.board from rooms.games(x.plan) g where g.round < x.round and me in (g.ns, g.ew)))),
     'dealt', (select count(*) from rooms.hand h where h.room = r), 'members', exists (select from rooms.member m where m.room = r))
+    || case when me = 0 then jsonb_build_object('hostpin', x.pin) else '{}' end
   from rooms.room x where x.id = r
 $$;
 
@@ -228,5 +242,5 @@ exception when invalid_text_representation or numeric_value_out_of_range then re
 end $$;
 
 revoke all on all functions in schema rooms from public;
-revoke all on function public.room_create, public.room_look, public.room_member, public.room_join, public.room_state, public.room_score, public.room_agree, public.room_names, public.room_host from public;
-grant execute on function public.room_create, public.room_look, public.room_member, public.room_join, public.room_state, public.room_score, public.room_agree, public.room_names, public.room_host to anon;
+revoke all on function public.room_create, public.room_look, public.room_back, public.room_member, public.room_join, public.room_state, public.room_score, public.room_agree, public.room_names, public.room_host from public;
+grant execute on function public.room_create, public.room_look, public.room_back, public.room_member, public.room_join, public.room_state, public.room_score, public.room_agree, public.room_names, public.room_host to anon;

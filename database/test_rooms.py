@@ -25,6 +25,12 @@ assert call('host', p_token=host, p_do='members', p_data={'7': 'Ann  Tan', '8': 
 assert call('member', p_code=code.lower(), p_number=7) == {'name': 'Ann Tan'}; err(call('member', p_code=code, p_number=9), 'MEMBER'); x = call('state', p_token=host); assert x['members'] and 'Lim' not in json.dumps(x)
 for _ in range(298): call('member', p_code=code, p_number=1)
 err(call('member', p_code=code, p_number=7), 'LOOKS'); call('host', p_token=host, p_do='members', p_data={'7': 'Ann Tan'}); err(call('member', p_code=code, p_number=7), 'LOOKS')
+# the host on another device. Only the host sees the PIN, and guessing it stops for a while.
+hp = made['pin']; assert len(hp) == 6 and call('state', p_token=host)['hostpin'] == hp and hp not in json.dumps(call('state', p_token=t[3])) and 'hostpin' not in json.dumps(look)
+err(call('back', p_code=code, p_pin='x'), 'PIN'); err(call('back', p_code=code, p_pin=None), 'PIN'); err(call('back', p_code='NOPE22', p_pin=hp), 'CODE'); h2 = call('back', p_code=code.lower(), p_pin=f' {hp} ')['token']
+assert call('state', p_token=h2)['me'] == 0 and call('state', p_token=host)['me'] == 0 and call('host', p_token=h2, p_do='free', p_data={'pair': 5}) == {'ok': True}; err(call('score', p_token=h2, p_round=1, p_board=1, p_result=NT()), 'LATE')
+for _ in range(10): err(call('back', p_code=code, p_pin='000'), 'PIN')
+err(call('back', p_code=code, p_pin=hp), 'WAIT'); assert call('state', p_token=h2)['me'] == 0
 # nothing before the start
 g1 = P['rounds'][0]['games']; err(call('score', p_token=t[3], p_round=1, p_board=1, p_result=NT()), 'LATE'); err(call('host', p_token=t[3], p_do='start'), 'HOST'); err(call('state', p_token='guess'), 'GONE')
 call('host', p_token=host, p_do='start'); s = call('state', p_token=t[3]); assert s['round'] == 1 and s['hands'] == {} and s['dealt'] == 20
