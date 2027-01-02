@@ -34,7 +34,8 @@ $('cn').onclick = $('cs').onclick = () => { Table.move('+'); G.cross(); trick = 
 function verdict(hide) {
   const ok = !G.mistake, h = el('h2', ok ? 'y' : 'n', ok ? 'Right line' : 'Not the best line'), sure = G.best > 1 - 1e-9, parts = [h];
   if (ok) parts.push(el('p', '', sure ? 'This works however the cards lie.' : `This works ${pc(G.best)} of the time, and nothing does better. At the table it will sometimes fail, and that’s just bad luck.`));
-  else { if (!hide) parts.push(el('p', '', Explain.mistake(G)));
+  else { if (!hide) { const m = Explain.mistakes(G), cost = x => el('b', 'cost', `Cost: ${pc(x.cost)}`), say = (t, x) => { const e = el(t, '', x.text); if (m.length > 1) e.append(' ', cost(x)); return e; };
+      if (m.length === 1) parts.push(say('p', m[0])); else { const o = el('ul', 'slips'); o.append(...m.map(x => say('li', x))); parts.push(o); } }
     const o = el('div', 'odds'); for (const [a, b] of [['Your line', G.yours], ['Best line', G.best]]) { const d = el('div', '', a); d.append(el('b', '', pc(b))); o.append(d); } parts.push(o); }
   parts.push(el('p', '', `West had ${G.W || 'none'}. East had ${G.E || 'none'}.`));
   return parts;
@@ -48,8 +49,8 @@ function line(R) {
 // The explanation of a wrong line: both lines in words, folded away, then every layout that either line wins with the two side by side
 function explained() {
   const x = Explain.of(G); if (!x) return []; const told = (head, l) => { const o = el('ol'), f = el('details', 'told'); o.append(...l.steps.map(t => el('li', '', t))); f.append(el('summary', '', head), o, el('p', '', l.when)); return f; };
-  const box = el('div', 'why'), says = (o, c, name) => { const p = el('p', c); p.append(el('b', '', `Only ${name} wins ${pc(o.p)}`), o.text); return p; }, row = (tag, c, cells) => { const r = el('tr', c); cells.forEach((t, i) => { const d = el(tag, i > 1 && t === '–' ? 'no' : '', t); if (tag === 'th') d.scope = 'col'; r.append(d); }); return r; };
+  const box = el('div', 'why'), row = (tag, c, cells) => { const r = el('tr', c); cells.forEach((t, i) => { const d = el(tag, i > 1 && t === '–' ? 'no' : '', t); if (tag === 'th') d.scope = 'col'; r.append(d); }); return r; };
   const t = el('table'), head = el('thead'), body = el('tbody'), foot = el('tfoot'); head.append(row('th', '', ['West', 'East', 'Your line', 'Best line'])); body.append(...x.rows.map(r => row('td', `${{ best: 'up', yours: 'down', both: '' }[r.kind]}${r.met ? ' met' : ''}`, [r.west + (r.met ? ' ◂' : ''), r.east, r.yours ? pc(r.p) : '–', r.best ? pc(r.p) : '–']))); foot.append(row('td', '', ['Total', '', pc(x.yours.p), pc(x.best.p)])); t.append(head, body, foot);
-  box.append(el('h2', '', 'Why the best line is better'), says(x.only.best, 'up', 'the best line')); if (x.only.yours) box.append(says(x.only.yours, 'down', 'your line')); box.append(t, el('p', 'soft', `${x.neither > 1e-9 ? `Neither line wins the other ${pc(x.neither)}. ` : ''}${x.rows.some(r => r.met) ? '◂ is the layout you met. ' : ''}Your odds assume best play after the cards you chose.`));
+  box.append(el('h2', '', 'Why the best line is better'), el('p', '', x.why), t, el('p', 'soft', `${x.neither > 1e-9 ? `Neither line wins the other ${pc(x.neither)}. ` : ''}${x.rows.some(r => r.met) ? '◂ is the layout you met. ' : ''}Your line is the cards you played, carried over to the other layouts. Where they don’t settle it, best play is assumed.`));
   return [told('Your line, step by step', x.yours), told('The best line, step by step', x.best), box];
 }

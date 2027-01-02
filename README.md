@@ -65,7 +65,7 @@ The lead stays with the hand that won the last trick. The side entry button move
 
 - Four suits a day, the same for everyone, changing at midnight in Singapore. Day 1 is 2 January 2027.
 - `days.js` lists 300 days and then starts again. Don't change a day that has been played. To add days, append lines. `scripts/daily-days.js` made the list; running it again changes every day.
-- After a wrong line, `Explain.of(G)` in `trainer/explain.js` gives both lines in words and every layout either line wins, as plain data. `explained()` in `trainer/table.js` draws it. The layouts come from `G.rows` in `trainer/engine.js`.
+- After a wrong line, `Explain.of(G)` in `trainer/explain.js` gives both lines in words and every layout either line wins, as plain data. `explained()` in `trainer/table.js` draws it. The layouts come from `G.rows` in `trainer/engine.js`. `literal()` there decides what the student's line would do in the other layouts.
 - `docs/suit-explanations.md` tells another app how to use the same explanation.
 - `trainer/plan.js` turns the solver's plan for the whole suit into words, one step a trick.
 - `daily.js` works out dates, points, levels and streaks. Check it with `node tests/daily.js`.

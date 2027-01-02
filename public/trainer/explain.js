@@ -34,22 +34,22 @@ const Explain = (() => {
     const l = R.filter(r => r[key]); if (!l.length) return 'This line can’t take the tricks you need, however the cards lie.'; if (l.length === R.length) return 'This line wins however the cards lie.';
     const f = facts(l, R), g = !f || !f.exact ? facts(R.filter(r => !r[key]), R) : null; return `This line wins ${pc(p)} of the time${f && f.exact ? `: whenever ${f.text}` : g && g.exact ? `: always, unless ${g.text}` : f ? `. Each time, ${f.text}` : ''}.`;
   }
-  // The first card that gave something up, and the better one
-  function mistake(G) {
-    const m = G.mistake, lead = m.part === 'lead'; return `On trick ${m.trick}, you ${lead ? 'led' : 'played'} the ${m.played} from ${who(m.from)}. Better: ${lead ? 'lead' : 'play'} the ${m.better}${lead ? ` from ${who(m.hand)}` : ''}${lead && m.hand !== m.from ? ', crossing with a side entry first' : ''}.`;
+  // Every card that gave something up, the better one, and what it cost
+  function mistakes(G) {
+    return G.mistakes.map(m => { const lead = m.part === 'lead'; return { trick: m.trick, cost: m.cost, text: `On trick ${m.trick}, you ${lead ? 'led' : 'played'} the ${m.played} from ${who(m.from)}. Better: ${lead ? 'lead' : 'play'} the ${m.better}${lead ? ` from ${who(m.hand)}` : ''}${lead && m.hand !== m.from ? ', crossing with a side entry first' : ''}.` }; });
   }
 
   function of(G) {
     if (!G.over || !G.mistake || !G.rows) return null; const R = G.rows.map(r => ({ ...r, e0: 13 - G.start.join('').length - r.l })), kind = r => r.best ? r.yours ? 'both' : 'best' : 'yours', order = { best: 0, yours: 1, both: 2 };
-    const won = R.filter(r => r.best || r.yours).sort((a, b) => order[kind(a)] - order[kind(b)] || b.p - a.p), only = k => { const l = won.filter(r => kind(r) === k); if (!l.length) return null; const f = facts(l, R); return { p: sum(l), text: f ? f.exact ? `: whenever ${f.text}.` : `. In all of these, ${f.text}.` : '.' }; };
+    const won = R.filter(r => r.best || r.yours).sort((a, b) => order[kind(a)] - order[kind(b)] || b.p - a.p), count = k => won.filter(r => r[k]).length, catches = (k, p) => count(k) ? `catches ${count(k)} layout${count(k) === 1 ? '' : 's'} (${pc(p)})` : 'catches none';
     return {
-      mistake: mistake(G),
+      mistakes: mistakes(G),
       yours: { p: G.yours, steps: played(G), when: when('yours', G.yours, R) },
       best: { p: G.best, steps: Plan.steps(...G.start, G.need, G.ideal, G.led), when: when('best', G.best, R) },
-      only: { best: only('best'), yours: only('yours') },
+      why: `The best line ${catches('best', G.best)}, while your line ${catches('yours', G.yours)}.`,
       rows: won.map(r => ({ west: r.w, east: r.e, p: r.p, yours: !!r.yours, best: !!r.best, kind: kind(r), met: !!r.met })),
       neither: Math.max(0, sum(R) - sum(won)),
     };
   }
-  return { of, mistake, facts, percent: pc };
+  return { of, mistakes, facts, percent: pc };
 })();
