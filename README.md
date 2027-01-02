@@ -43,7 +43,9 @@ It was built from one portrait phone recording. Minor-suit bids, bids from the 5
 
 - `solver.js` finds the best plan against best defence, for a target or for most tricks on average. The comment at the top explains the method.
 - `worker.js` runs it in the background and turns plans into plays.
-- `app.js` runs the page. A link such as `/suits/#AJT-432` opens that holding.
+- `app.js` runs the page. A link such as `/suits/#AJT-432` opens that holding. Clues go on the end, as in `/suits/#AKJ32-T654;ow2;oe5;QW`: cards known in other suits (`ow`, `oe`), length in this suit (`lw`, `le`), and who has a card.
+- Clues only change the odds of each layout (`odds` in `solver.js`). The plans stay the same.
+- **Try your own line** builds a tree of the user's plays, and `following` fills in the rest with best play. Both are checked with `node tests/explorer.js`.
 
 Checked with `node tests/suits.js`, which plays plans against every layout and defence.
 

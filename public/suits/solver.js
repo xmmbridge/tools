@@ -52,14 +52,14 @@ const Suit = (() => {
   const moves = st => { const o = []; for (let i = 0; i < st.g.length; i++) o.push(i); o.push(-1); return o; };
 
   // Plans once the lead, second hand's card and third hand's card are on the table
-  function fourth(st, lead, li, second, ti, need) {
+  function fourth(st, lead, li, second, ti, need, next) { // next(b): the user's own plan after fourth hand plays b, if there is one
     let acc = null; const ni = lead === 'N' ? li : ti, sj = lead === 'N' ? ti : li;
     for (const b of moves(st)) {
       const w = lead === 'N' ? b : second, e = lead === 'N' ? second : b; if (w < 0 && e < 0) continue;
       if (w === e && st.g[w] < 2) continue;
       const r = step(st, ni, sj, w, e); if (!r.map.some(x => x >= 0)) continue;
       const list = [];
-      for (const p of plans(r.nx, less(need, r.won))) { const v = fullFor(st, need); if (need === AVG) { for (let x = 0; x < st.W; x++) if (r.map[x] >= 0) v[x] = p[r.map[x]] + r.won; } else for (let x = 0; x < st.W; x++) if (r.map[x] >= 0 && !has(p, r.map[x])) v[x >>> 5] &= ~(1 << (x & 31)); add(list, v); }
+      for (const p of next ? following(r.nx, less(need, r.won), next(b)) : plans(r.nx, less(need, r.won))) { const v = fullFor(st, need); if (need === AVG) { for (let x = 0; x < st.W; x++) if (r.map[x] >= 0) v[x] = p[r.map[x]] + r.won; } else for (let x = 0; x < st.W; x++) if (r.map[x] >= 0 && !has(p, r.map[x])) v[x >>> 5] &= ~(1 << (x & 31)); add(list, v); }
       acc = both(acc, list);
     }
     return acc || [fullFor(st, need)];
@@ -87,14 +87,32 @@ const Suit = (() => {
     memo.set(key, out); return out;
   }
 
-  const C = (() => { const t = []; for (let i = 0; i <= 26; i++) { t.push([1]); for (let j = 1; j <= i; j++) t[i][j] = t[i - 1][j - 1] + (t[i - 1][j] || 0); } return (n, k) => k < 0 || k > n ? 0 : t[n][k]; })();
-  function setup(north, south, missing) {
+  // Plans that keep to the user's own line, with best play wherever the line doesn't say.
+  // node: {lead: [hand, block], third: {second hand's block: partner's block}, next: {'a,t,b': node}}
+  function following(st, need, node) {
+    if (!node || !node.lead || !st.gT || !Math.max(st.nT, st.sT) || (need !== AVG && (need <= 0 || need > Math.max(st.nT, st.sT)))) return plans(st, need);
+    const [h, i] = node.lead; let acc = null;
+    for (const a of moves(st)) {
+      let any = false; for (let w = 0; w < st.W && !any; w++) any = h === 'N' ? legalE(st, w, a) : legalW(st, w, a); if (!any) continue;
+      const mine = node.third && node.third[a], out = []; for (const t of mine === undefined ? blocks(h === 'N' ? st.s : st.n) : [mine]) for (const v of fourth(st, h, i, a, t, need, b => node.next && node.next[a + ',' + t + ',' + b])) add(out, v);
+      acc = both(acc, out);
+    }
+    return acc || [fullFor(st, need)];
+  }
+
+  const C = (() => { const t = []; for (let i = 0; i <= 26; i++) { t.push([1]); for (let j = 1; j <= i; j++) t[i][j] = t[i - 1][j - 1] + (t[i - 1][j] || 0); } return (n, k) => n < 0 || k < 0 || k > n ? 0 : t[n][k]; })();
+  // clues: {ow, oe: cards known in other suits; lw, le: [low, high] length in this suit; at: {K: 'W', ...}}
+  function odds(st, ranksG, c = {}) {
+    const p = new Float64Array(st.W), vw = 13 - (c.ow || 0), ve = 13 - (c.oe || 0), on = s => ranksG.map(r => r.filter(x => c.at && c.at[x] === s).length), kw = on('W'), ke = on('E'); let all = 0;
+    for (let w = 0; w < st.W; w++) { const t = westTotal(st, w), e = st.gT - t; if (t > vw || e > ve || c.lw && (t < c.lw[0] || t > c.lw[1]) || c.le && (e < c.le[0] || e > c.le[1])) continue; let q = C(vw + ve - st.gT, vw - t); for (let i = 0; i < st.g.length; i++) q *= C(st.g[i] - kw[i] - ke[i], west(st, w, i) - kw[i]); p[w] = q; all += q; }
+    if (all) for (let w = 0; w < st.W; w++) p[w] /= all; return p; // all zero: the clues can't all be true
+  }
+  function setup(north, south, missing, clues) {
     const own = {}; for (const c of north) own[c] = 'N'; for (const c of south) own[c] = 'S';
     const n = [0], s = [0], g = [], ranksN = [[]], ranksS = [[]], ranksG = []; let theirs = false;
     for (const c of RANKS) { if (own[c]) { if (theirs) { n.push(0); s.push(0); ranksN.push([]); ranksS.push([]); theirs = false; } const k = n.length - 1; if (own[c] === 'N') { n[k]++; ranksN[k].push(c); } else { s[k]++; ranksS[k].push(c); } } else if (!missing || missing.includes(c)) { if (!theirs) { g.push(0); ranksG.push([]); theirs = true; } g[g.length - 1]++; ranksG[ranksG.length - 1].push(c); } }
     if (theirs) { n.push(0); s.push(0); ranksN.push([]); ranksS.push([]); }
-    const {st} = make(n, s, g), p = new Float64Array(st.W);
-    for (let w = 0; w < st.W; w++) { let q = 1; for (let i = 0; i < st.g.length; i++) q *= C(st.g[i], west(st, w, i)); p[w] = q * C(26 - st.gT, 13 - westTotal(st, w)) / C(26, 13); }
+    const {st} = make(n, s, g), p = odds(st, ranksG, clues);
     return {st, p, ranksN, ranksS, ranksG};
   }
   const chance = (p, v) => { let t = 0; for (let w = 0; w < p.length; w++) t += p[w] * at(v, w); return t; };
@@ -128,5 +146,5 @@ const Suit = (() => {
     return out.sort((x, y) => y.p - x.p);
   }
   const reset = () => { memo = new Map(); states = new Map(); };
-  return {AVG, at, nothing, secondOk, thirdChoice, leadChoice, carry, lines, lowest, only, RANKS, TooBig, setup, begin, best, reset, plans, afterLead, third, fourth, step, blocks, moves, leads, legalW, legalE, west, westTotal, has, set, full, inside, chance, pick, stats: () => [states.size, memo.size]};
+  return {AVG, at, nothing, secondOk, thirdChoice, leadChoice, carry, lines, lowest, only, RANKS, TooBig, setup, begin, best, reset, plans, afterLead, following, third, fourth, step, blocks, moves, leads, legalW, legalE, west, westTotal, has, set, full, inside, chance, pick, stats: () => [states.size, memo.size]};
 })();
