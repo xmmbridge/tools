@@ -63,6 +63,16 @@ function facts(list, every) {
   const z = keep.find(x => x.z), parts = ['W', 'E'].map(s => { const c = keep.filter(x => x.s === s).map(x => x.c), k = z && z.z === s ? z.t : ''; if (c.length === 1 && / 1 card$|^1 card$/.test(k)) return `${who[s]} has the ${c[0]} alone`; return c.length || k ? `${who[s]} has ${k}${k && c.length ? ', including ' : ''}${c.length ? 'the ' + and(c) : ''}` : ''; }).filter(Boolean).concat(keep.filter(x => x.t && !x.z).map(x => x.t));
   return { text: parts.length > 1 ? parts.slice(0, -1).join(', ') + (parts[0].includes(', ') ? ', and ' : ' and ') + parts.at(-1) : parts[0], exact: hit(keep) === list.length };
 }
+// What the student did, trick by trick
+function yourLine() {
+  return G.tricks.map((t, k) => { const o = reverse(t.h), two = t.h === 'S' ? 'W' : 'E', four = two === 'W' ? 'E' : 'W', out = [two, four].filter(s => !t[s]).map(s => s === 'W' ? 'West' : 'East'), by = t.by;
+    return `${k ? 'Then you' : 'You'} led the ${t[t.h]} from ${who(t.h)}${t[o] ? ` and played the ${t[o]} from ${who(o)}` : ''}. ${by === t.h ? `The ${t[by]} won` : by === o ? `The ${t[by]} won` : `${by === 'W' ? 'West' : 'East'} won with the ${t[by]}`}${out.length ? `, and ${out.join(' and ')} showed out` : ''}.`; });
+}
+// When a line wins, in words where the layouts have something in common
+function winsWhen(key, p) {
+  const R = G.rows.map(r => ({ ...r, e0: 13 - G.start.join('').length - r.l })), l = R.filter(r => r[key]); if (!l.length) return 'This line can’t take the tricks you need, however the cards lie.'; if (l.length === R.length) return 'This line wins however the cards lie.';
+  const f = facts(l, R), miss = R.filter(r => !r[key]), g = !f || !f.exact ? facts(miss, R) : null; return `This line wins ${pc(p)} of the time${f && f.exact ? `: whenever ${f.text}` : g && g.exact ? `: always, unless ${g.text}` : f ? `. Each time, ${f.text}` : ''}.`;
+}
 // One table of every layout that either line wins, with the two lines side by side. Each column adds up to that line's odds.
 function why() {
   const box = el('div', 'why'), R = G.rows.map(r => ({ ...r, e0: 13 - G.start.join('').length - r.l })), sum = l => l.reduce((t, r) => t + r.p, 0), kind = r => r.best ? r.yours ? 2 : 0 : 1, rows = R.filter(r => r.best || r.yours).sort((a, b) => kind(a) - kind(b) || b.p - a.p), up = rows.filter(r => kind(r) === 0), down = rows.filter(r => kind(r) === 1);

@@ -1,5 +1,5 @@
 // Puts a whole line of play into words, from the solver's own plan. Plan.steps(north, south, need, v) gives one sentence or two for each trick of the main line.
-// led: the first lead, as [hand, block], when it was a good one that the student already made.
+// led: the first lead, as [hand, block, card], when it was a good one that the student already made.
 // It follows every way the defenders' cards can fall. What most of them call for is the main line, and the others come first ("If East shows out, ... Otherwise, ...").
 const Plan = (() => {
   const S = Suit, SIDE = { N: 'dummy', S: 'your hand' }, NAME = { W: 'West', E: 'East' }, other = h => h === 'N' ? 'S' : 'N', last = a => a[a.length - 1], up = t => t[0].toUpperCase() + t.slice(1);
@@ -31,7 +31,7 @@ const Plan = (() => {
       }
     }
     // in words
-    const usual = third.filter(q => q.a >= 0).sort((p, q) => q.a - p.a)[0] || third[0], lw = word(x, h, i), t = usual.t, tw = word(x, o, t), from = SIDE[h], T = t < 0 ? 99 : t, varied = third.some(q => q.t !== t && q.t >= 0), deep = tw !== 'low' && T < i && T > 0; let text;
+    const usual = third.filter(q => q.a >= 0).sort((p, q) => q.a - p.a)[0] || third[0], lw = led && led[2] && !small(x, h, i) ? led[2] : word(x, h, i), t = usual.t, tw = word(x, o, t), from = SIDE[h], T = t < 0 ? 99 : t, varied = third.some(q => q.t !== t && q.t >= 0), deep = tw !== 'low' && T < i && T > 0; let text;
     if (i === 0) text = `cash the ${lw}${tw && tw !== 'low' && 'AKQJT'.includes(tw) ? `, playing the ${tw} under it` : ''}`;
     else if (T === 0 && !varied && !'AKQJT'.includes(lw)) text = `cash the ${tw}`;
     else if (T === 0) text = lw === 'low' ? `lead low from ${from} to the ${tw}` : `lead the ${lw} from ${from} and overtake it with the ${tw}`;
