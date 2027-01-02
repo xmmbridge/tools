@@ -118,6 +118,16 @@ Scores one to four tables for one round, with Bridgemate or by hand, and hands t
 
 Never commit a member list, or a real session or `.bws` file, because they hold members' names.
 
+## Movement engine
+
+`public/shared/movement.js` works out who sits where, against whom and with which boards, for 2 to 4 tables of pairs or teams. It has no page of its own. Everything that needs movements should use it, and none should work out its own.
+
+- `plan` makes a movement, `check` tests one from scratch, `options` lists those that fit the time, and `guide` and `atTable` give one pair's or one table's rounds.
+- It knows only pair and table numbers. Names and scores belong to whatever uses it.
+- To add a size, add an entry to `everyone`, `mitchell` or `teams`, and its number to `sizes` in `tests/movement.js`.
+
+Check it with `node tests/movement.js`.
+
 ## Run it locally
 
     python3 -m http.server -d public 8000
