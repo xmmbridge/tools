@@ -12,6 +12,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/pbn/` | PBN editor |
 | `public/timer/` | Teammatch timer |
 | `public/dealer/` | Hand dealer |
+| `public/scorer/` | Scorer |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -76,6 +77,8 @@ The lead stays with the hand that won the last trick. The side entry button move
 - `mdb.js` opens the file, which is a Microsoft Access database. It is the npm package `mdb-reader` 4.0.0, bundled with esbuild. Licences are in `mdb-LICENSES.txt`.
 - `app.js` runs the page. It re-reads the file every 3 seconds, which needs Chrome or Edge on a computer. Other browsers get a plain timer.
 
+The scorer's Open timer button leaves the session's title, boards, folder and file name in the timer's own browser database, then opens `/timer/#scorer`. The file is allowed not to exist yet.
+
 Times one round. Never commit a real `.bws` file, because it holds players' names.
 
 ## Hand dealer
@@ -85,6 +88,18 @@ Times one round. Never commit a real `.bws` file, because it holds players' name
 - `app.js` runs the page. Settings and saved themes stay in the browser.
 
 Difficulty is a rough guide: game from 24 points, slam from 32. It plays each hand out double dummy and counts how often the side that can succeed has to avoid the textbook card or choose from few good ones. The limits are in `levelOf`.
+
+## Scorer
+
+Scores one to four tables for one round, with Bridgemate or by hand, and hands the games to the results site. Nobody moves. Scores can be compared as teams (tables 1 and 2, then 3 and 4), matchpoints or cross-IMPs, and the choice can change at any time.
+
+- `score.js` holds the rules: scoring, reading a `.bws` file, the member sheet, and the results site's format. Check it with `node tests/scorer.js`.
+- `app.js` runs the page. It writes `xmmbridge-session.json` into a folder the scorer chooses, then reads `scores-<id>.bws` from it every 3 seconds. That needs Chrome or Edge on the scoring PC.
+- `start-bridgemate.cmd` is the Windows helper, kept in the same folder. It turns the session file into the `.bws` file and opens it in Bridgemate Control Software. Browsers can't do either. It must keep Windows line endings and plain ASCII text.
+- Member names come from a Google Sheet whose link is typed into the page and kept in that browser. Only columns A to C are fetched. Never put the link in this repo.
+- Upload shows the results site's `/scorer-upload` page (repo `bridge-results`) in a box, which asks for its own password and saves the games. Each one also carries `metadata.Session`, our own record of every table's scores, and `metadata.ScorerId`, so uploading again updates the same game. No keys are kept here.
+
+Never commit a member list, or a real session or `.bws` file, because they hold members' names.
 
 ## Run it locally
 

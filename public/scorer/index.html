@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scorer | xmmbridge tools</title>
+<meta name="description" content="Score up to four tables with Bridgemate or by hand, then send the results and hands to the xmmbridge results site.">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+:root{--bg:#1c4631;--deep:#123324;--ink:#f5f3ea;--soft:#c3d3c4;--go:#ffd34d;--line:#3b6a50;--cink:#16211b;--red:#c8102e}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 Archivo,system-ui,sans-serif}
+.in{max-width:1240px;margin:auto;padding-inline:16px}header{background:var(--deep);padding:8px 0 16px}a{color:var(--ink)}#home{min-height:44px;display:inline-flex;align-items:center}
+h1{font-size:clamp(28px,4vw,36px);line-height:1.05;font-weight:800;margin:0 0 6px}h2{font-size:20px;line-height:1.2;font-weight:800;margin:0 0 10px}p{margin:0}.soft{color:var(--soft)}
+button,.btn,input,select{font:inherit}button,.btn{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--line);color:var(--ink);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}button:disabled{opacity:.45;cursor:default}.go{background:var(--go);color:#221b00}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}input,select{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:var(--ink);font-size:16px}
+label{display:grid;gap:3px;font-size:14px;color:var(--soft)}label.btn{display:inline-flex;font-size:16px;color:var(--ink)}.pick{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.pick:focus-visible+label{outline:3px solid var(--go);outline-offset:2px}
+main{padding-block:22px 56px;display:grid;gap:32px}section+section{border-top:1px solid var(--line);padding-top:22px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stack{display:grid;gap:12px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f2 .all{grid-column:1/-1}ol{margin:0;padding-left:22px;display:grid;gap:10px}li::marker{font-weight:800;color:var(--go)}li .row{margin-top:6px}
+#live{display:flex;gap:10px;align-items:center;font-weight:600}#live:empty{display:none}#live::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--soft)}#live.on::before{background:#8ee06a}#live.bad::before{background:#ff8a7a}
+#right{align-self:start}#score{background:#fff;color:var(--cink);border-radius:10px;overflow:hidden;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#score th{font-size:13px;font-weight:600;color:#4b5a50;text-align:left;padding:8px 6px;background:#e6ede3}#score td{padding:0 6px;border-top:1px solid #dde4dc;height:46px;font-weight:600}#score th:first-child,#score td:first-child{padding-left:12px}#score .n{text-align:right}#score th.n{text-align:right}#score td:last-child,#score th:last-child{padding-right:12px}
+#score td.b{vertical-align:top;line-height:46px;font-weight:800}#score tr.same td{border-top-color:#eef2ec}#score tr.same td:first-child{padding-left:6px}#score tr.r{cursor:pointer}#score tr.r:hover{background:#f0f6ee}#score button{all:unset;cursor:pointer;padding-inline:8px;margin-left:-8px;min-height:44px;min-width:36px;display:inline-flex;align-items:center;font-weight:800}#score button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}#score .none{color:#68756c;font-weight:400}#score .ed{font-size:12px;font-weight:600;color:#4b5a50;margin-left:6px}.red{color:var(--red)}
+#cmpf{margin-bottom:16px}#who{display:grid;gap:14px;margin-bottom:18px}.tbl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px}.tbl h3{grid-column:1/-1;font-size:16px;font-weight:800;line-height:1.3;margin:0}.tbl h3 small{font-size:14px;font-weight:400;color:var(--soft);margin-left:8px}#prog{margin-bottom:12px}#stand{display:grid;gap:8px;margin-bottom:18px}#stand:empty{display:none}.mt{background:var(--deep);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:1fr auto auto;gap:2px 18px;font-variant-numeric:tabular-nums}.mt b{font-weight:800}.mt .h{grid-column:1/-1;font-size:14px;color:var(--soft)}.mt span:nth-of-type(3n+2),.mt span:nth-of-type(3n){text-align:right}.mt.pr{grid-template-columns:auto 1fr auto}.mt.pr span:nth-of-type(3n+2){text-align:left}
+dialog{border:0;border-radius:12px;padding:20px;width:min(440px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}dialog::backdrop{background:#0009}dialog form{display:grid;gap:14px}#upd{width:min(520px,calc(100vw - 24px))}#upf{display:block;width:100%;height:min(330px,60vh);border:0;border-radius:8px;background:#fff;color-scheme:light}fieldset{border:0;margin:0;padding:0}legend{font-size:14px;color:var(--soft);padding:0 0 4px}.seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{display:block}.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.seg span{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:4px 10px;border-radius:8px;background:var(--deep);color:var(--ink);font-size:17px;font-weight:600}.seg input:checked+span{background:var(--go);color:#221b00}.seg input:focus-visible+span{outline:3px solid var(--go);outline-offset:2px}.seg .rd{color:#ff9a9a}.seg input:checked+.rd{color:var(--red)}#prev{font-weight:800;font-size:19px;min-height:1.5em}
+#up{margin-top:20px;display:grid;gap:8px;justify-items:start}#up .go{font-size:18px;padding:12px 26px}[role=status]:empty{display:none}.warn{color:var(--go)}
+@media(min-width:900px){main{grid-template-columns:minmax(320px,400px) 1fr;gap:44px}}
+@media(max-width:560px){.tbl{grid-template-columns:1fr 1fr}#score .ed{margin-left:3px}#score tr.same td:first-child{padding-left:4px}#score .ld{display:none}#score td,#score th{padding-inline:4px}}
+</style></head><body>
+<header><div class="in"><a id="home" href="/">← All tools</a><h1>Scorer</h1><p class="soft">Up to four tables for one round, with Bridgemate or by hand.</p></div></header>
+<main class="in">
+<div id="left" class="stack" style="gap:22px;align-content:start">
+<section class="stack"><h2 style="margin:0">Session</h2>
+<div class="f2"><label class="all">Title<input id="title" maxlength="60" autocomplete="off"></label><label class="all">Date<input id="date" type="date"></label><fieldset class="all"><legend>Tables</legend><div class="seg" id="tb"></div></fieldset><label>First board<input id="low" type="number" inputmode="numeric" min="1" max="999"></label><label>Last board<input id="high" type="number" inputmode="numeric" min="1" max="999"></label></div>
+<div><div class="row"><input class="pick" id="pbn" type="file" accept=".pbn"><label class="btn" for="pbn" id="pbnl">Add hands (PBN)</label></div><p id="pbnm" class="soft" role="status" style="margin-top:6px"></p></div></section>
+<section class="stack"><h2 style="margin:0">Members</h2><p id="memm" class="soft" role="status"></p><form id="memf" class="stack"><label>Google Sheet link<input id="link" type="url" placeholder="https://docs.google.com/spreadsheets/…" autocomplete="off"></label><div class="row"><button>Load members</button></div></form><div class="row" id="memr"><button id="again">Update now</button><button id="other">Change sheet</button></div></section>
+<section class="stack"><h2 style="margin:0">Bridgemate</h2>
+<p id="nobm" class="soft" hidden>To use Bridgemates, open this page in Chrome or Edge on the scoring PC. Here you can enter scores by hand.</p>
+<ol id="steps">
+<li>Choose a folder for your sessions.<div class="row"><button id="dir">Choose folder</button><span id="dirm" class="soft" role="status"></span></div></li>
+<li>First time only: put the helper in that folder.<div class="row"><a class="btn" href="start-bridgemate.cmd" download>Download helper</a></div></li>
+<li>Save the session, then double-click <b>start-bridgemate</b> in the folder.<div class="row"><button id="save" class="go">Save session</button></div></li></ol>
+<p id="live" role="status"></p></section>
+<section class="stack"><h2 style="margin:0">Timer</h2><p id="timem" class="soft"></p><div class="row"><button id="time">Open timer</button></div></section>
+<section><button id="new">New session</button></section></div>
+<section id="right" style="border:0;padding:0"><h2>Results</h2><fieldset id="cmpf"><legend>Compare as</legend><div class="seg" id="cmp"></div></fieldset><div id="who"></div><div id="stand"></div><p id="prog" class="soft"></p>
+<table id="score"><thead></thead><tbody></tbody></table>
+<div id="up"><button id="send" class="go">Upload to results site</button><p id="sendm" role="status"></p></div></section></main>
+<dialog id="ed"><form method="dialog"><h2 id="edt" style="margin:0"></h2><fieldset><legend>Level</legend><div class="seg" id="lv"></div></fieldset>
+<div id="rest" style="display:grid;gap:14px"><fieldset><legend>Suit</legend><div class="seg" id="st"></div></fieldset><fieldset><legend>Doubled</legend><div class="seg" id="db"></div></fieldset><fieldset><legend>Declarer</legend><div class="seg" id="by"></div></fieldset>
+<div class="f2"><label>Tricks made<select id="tk"></select></label><label>Lead (optional)<input id="ld" maxlength="3" placeholder="HQ" autocomplete="off" autocapitalize="characters"></label></div></div>
+<p id="prev" role="status"></p><div class="row"><button id="ok" class="go" value="ok">Save score</button><button value="no">Cancel</button><button id="undo" value="undo" type="submit"></button></div></form></dialog>
+<dialog id="upd"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Upload to results site</h2><button id="upx">Close</button></div><iframe id="upf" title="Results site sign-in and upload"></iframe></dialog>
+<script src="/timer/mdb.js"></script><script src="/pbn/pbn.js"></script><script src="score.js"></script><script src="app.js"></script>
+</body></html>
