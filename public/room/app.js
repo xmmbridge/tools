@@ -10,19 +10,27 @@ let said = 0; const say = t => { $('say').textContent = t; clearTimeout(said); s
 let mine = {}; try { mine = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { } const DAYS = 3 * 864e5; for (const k in mine) if (Date.now() - mine[k].at > DAYS) delete mine[k];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch { } }, remember = (code, o) => { mine[code] = { at: Date.now(), ...mine[code], ...o }; save(); };
 let code = '', role = '', token = '', room = null, timer = 0, run = 0, shown = '', peek = false, open = new Set(), viewer = false;
-const main = (...x) => { const y = scrollY, f = document.activeElement?.id; $('main').replaceChildren(...x.flat().filter(Boolean)); if (f) $(f)?.focus(); scrollTo(0, y); }, head = (t, s = '', wide = false) => { $('h').textContent = t; $('sub').textContent = s; document.title = `${t} | xmmbridge tools`; document.body.className = wide ? 'wide' : ''; };
+const main = (...x) => { const y = scrollY, f = document.activeElement?.id; $('main').replaceChildren(...x.flat().filter(Boolean)); if (f) $(f)?.focus(); scrollTo(0, y); }, head = (t, s = '', wide = false) => { $('h').textContent = t; $('sub').textContent = s; document.title = `${t} | xmmbridge tools`; document.body.className = wide ? 'wide' : ''; const h = location.hash, g = /^#new&|\/host$/i.test(h) ? 'host' : /^#[2-9A-HJ-NP-Z]{6}$/i.test(h) ? 'player' : ''; $('help').hidden = !g; $('help').textContent = g === 'host' ? 'Host guide' : 'Help'; $('help').onclick = () => { $('gdh').textContent = Guide[g].title; $('gdb').replaceChildren(...guide(g)); $('gd').showModal(); $('gd').scrollTop = 0; }; };
 const go = h => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
+
+// ---- the guides (guide.js) ----
+function guide(w) {
+  const words = t => t.split('**').map((x, i) => i % 2 ? el('b', '', x) : x), g = Guide[w];
+  return [el('p', 'soft', g.intro), ...g.parts.map(p => el('section', 'stack guide', el('h2', '', p.h), p.ask ? el('dl', '', p.ask.map(([q, a]) => [el('dt', '', q), el('dd', '', words(a))])) : el(p.steps ? 'ol' : 'ul', '', (p.steps || p.list).map(x => el('li', '', words(x))))))];
+}
+function guidePage(w) { const g = Guide[w], more = w === 'host' ? 'player' : 'host'; head(g.title); main(guide(w), el('div', 'row noprint', w === 'host' && Object.assign(el('a', 'btn go', 'Movement planner'), { href: '/movements/' }), btn('Print', '', () => print()), btn(w === 'host' ? 'Guide for players' : 'Guide for hosts', '', () => go(more + '-guide')), btn('Back to phone scoring', '', () => go('')))); scrollTo(0, 0); }
+$('gdx').onclick = () => $('gd').close();
 
 // ---- finding the way in ----
 addEventListener('hashchange', route);
 function route() {
-  clearTimeout(timer); run++; room = null; shown = ''; viewer = false; const h = decodeURIComponent(location.hash.slice(1)); if (/^new&/.test(h)) return setup(new URLSearchParams(h.slice(4)));
+  clearTimeout(timer); run++; room = null; shown = ''; viewer = false; const h = decodeURIComponent(location.hash.slice(1)); if (h === 'host-guide' || h === 'player-guide') return guidePage(h.split('-')[0]); if (/^new&/.test(h)) return setup(new URLSearchParams(h.slice(4)));
   const m = /^([2-9A-HJ-NP-Z]{6})(\/host)?$/i.exec(h); if (!m) return door(); code = m[1].toUpperCase(); const me = mine[code] || {}; if (m[2] && !me.host) return hostIn(); role = m[2] ? 'host' : me.pair ? 'pair' : ''; token = me[role] || ''; if (role) { main(el('p', 'soft', 'Opening the room…')); look(++run); } else lobby();
 }
 function door() {
   head('Phone scoring', 'Play a session with your phones instead of score sheets.'); const [l, i] = field('Room code', { id: 'code', maxLength: 6, autocapitalize: 'characters', spellcheck: false }), f = el('form', 'stack', el('h2', '', 'Join a room'), l, el('div', 'row', el('button', 'go', 'Join'))); f.onsubmit = e => { e.preventDefault(); const c = i.value.trim().toUpperCase(); if (/^[2-9A-HJ-NP-Z]{6}$/.test(c)) go(c); else say('A room code has 6 letters and numbers.'); };
   const past = Object.entries(mine).sort((a, b) => b[1].at - a[1].at);
-  main(el('section', '', f), past.length ? el('section', 'stack', el('h2', '', 'Your rooms'), el('div', 'pick', past.flatMap(([c, x]) => [x.pair && btn([el('span', '', x.title), el('small', '', `${c}, playing`)], '', () => go(c)), x.host && btn([el('span', '', x.title), el('small', '', `${c}, host`)], '', () => go(c + '/host'))]))) : null, el('section', 'stack', el('h2', '', 'Host a room'), el('p', 'soft', 'Choose your movement first, then press Set up phone scoring.'), el('div', 'row', Object.assign(el('a', 'btn', 'Movement planner'), { href: '/movements/' }))));
+  main(el('section', '', f), past.length ? el('section', 'stack', el('h2', '', 'Your rooms'), el('div', 'pick', past.flatMap(([c, x]) => [x.pair && btn([el('span', '', x.title), el('small', '', `${c}, playing`)], '', () => go(c)), x.host && btn([el('span', '', x.title), el('small', '', `${c}, host`)], '', () => go(c + '/host'))]))) : null, el('section', 'stack', el('h2', '', 'Host a room'), el('p', 'soft', 'Choose your movement first, then press Set up phone scoring.'), el('div', 'row', Object.assign(el('a', 'btn', 'Movement planner'), { href: '/movements/' }))), el('section', 'stack', el('h2', '', 'New to this?'), el('div', 'row', btn('Guide for hosts', '', () => go('host-guide')), btn('Guide for players', '', () => go('player-guide')))));
 }
 async function lobby() {
   const me = ++run; head('Phone scoring', `Room ${code}`); main(el('p', 'soft', 'Finding the room…')); let x; try { x = await Link.call('look', { p_code: code }); } catch { if (me === run) main(el('p', '', 'Can’t connect.'), el('div', 'row', btn('Try again', 'go', lobby))); return; } if (me !== run) return;
@@ -112,7 +120,7 @@ function past(r) { const g = at(r, room.me), d = el('details', '', el('summary',
 const pend = () => { const o = {}; for (const { name, args } of Link.waiting(token)) if (args.p_round === room.round) { if (name === 'score') o[args.p_board] = { result: args.p_result, by: room.me }; else if (name === 'agree') o[args.p_board] = { ...(o[args.p_board] || {}), said: args.p_yes }; } return o; };
 function playing() {
   const p = room.me, r = room.round, g = at(r, p), pin = room.pairs.find(x => x.pair === p)?.pin, out = [], oldest = Array.from({ length: Math.min(r - 1, room.last) }, (_, i) => r - 1 - i);
-  head(room.title, `${who(p)}`); if (r === 0) return main(seatCard(1, 'Your first table'), el('section', 'stack', el('h2', '', 'You’re in'), el('p', '', 'Waiting for the host to start. Keep this page open.')), pinNote(pin));
+  head(room.title, `${who(p)}`); if (r === 0) return main(seatCard(1, 'Your first table'), el('section', 'stack', el('h2', '', 'You’re in'), el('p', '', 'Waiting for the host to start. Keep this page open.')), pinNote(pin), el('section', 'stack gap', el('h2', '', 'While you wait: how it works'), guide('player').slice(2, 4)));
   if (!g) out.push(el('div', 'seat', el('p', 'soft', `Round ${r} of ${room.last}`), el('p', 'where', 'Sit out'), el('p', '', 'You have no boards this round.')), r < room.last && seatCard(r + 1, 'After this round'));
   else {
     const side = g.ns === p ? 'NS' : 'EW', o = g.ns === p ? g.ew : g.ns, on = room.pairs.find(x => x.pair === o)?.on, wait = pend(), rows = g.boards.map(b => { const s = room.scores.find(x => x.round === r && x.board === b), w = wait[b]; return { b, s: w?.result ? { ...w, agreed: false, queried: false } : s, sending: !!w, said: w?.said }; }), done = rows.every(x => x.s?.agreed);
