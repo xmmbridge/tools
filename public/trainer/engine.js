@@ -145,7 +145,9 @@ const Trainer = (() => {
       if (G.won >= need) G.over = 'made'; else if (!opp.length || G.won + left < need) G.over = 'failed'; if (G.over === 'made') { G.mistake = plan = null; G.yours = G.best; } if (G.over) finish(); return T;
     };
     function finish() {
-      if (G.mistake && mine) { const l = literal(G, path, pos0); mine = l.v; G.yours = l.p; G.mistakes = l.mistakes; }
+      if (G.mistake && mine) { const l = literal(G, path, pos0); G.mistakes = l.mistakes; if (l.p < G.yours + EPS) { mine = l.v; G.yours = l.p; }
+        // Rarely the line ties overall because it does better in layouts that weren't met. The card still lost where it was played, so keep that cost.
+        const gap = G.best - G.yours - G.mistakes.reduce((t, m) => t + m.cost, 0); if (gap > EPS) { const m = G.mistakes.find(m => m.trick === G.mistake.trick && m.part === G.mistake.part); if (m) m.cost += gap; else { G.mistakes.push({...G.mistake, cost: gap}); G.mistakes.sort((a, b) => a.trick - b.trick || (a.part < b.part ? -1 : 1)); } } }
       const ws = layouts(good()), w = draw((plan && ws.some(y => has(plan, y)) ? ws.filter(y => has(plan, y)) : ws.length ? ws : layouts()).map(x => [p[x], x]))[1]; if (G.mistake && mine) { G.ideal = ideal; G.led = G.mistake.trick === 1 && G.mistake.part === 'lead' ? null : [path[0].h, path[0].i, G.tricks[0][path[0].h]]; } if (G.mistake && mine) G.rows = Suit.layouts(pos0, mine, ideal).map(({r, b, id, ...x}) => ({...x, yours: r, best: b, met: id === w})); const W = G.tricks.map(t => t.W).filter(Boolean), E = G.tricks.map(t => t.E).filter(Boolean); G.w = w;
       pos0.ranksG.forEach((b, x) => { const c = b.filter(y => opp.includes(y)), n = held(w, 'W', x); c.forEach((y, j) => (j >= c.length - n ? W : E).push(y)); });
       const sort = x => x.sort((a, b) => Suit.RANKS.indexOf(a) - Suit.RANKS.indexOf(b)).join(''); G.W = sort(W); G.E = sort(E); if (plan) { const inPlan = ws.filter(y => has(plan, y)); G.replay = !inPlan.length ? null : replay(G.start, need, plan, w, G.W, G.E); }
