@@ -1,6 +1,6 @@
 // Daily Suit: the day list, Singapore dates, streaks, and that saved moves always play back the same.
 const fs = require('fs'), A = require('assert'), rd = f => fs.readFileSync(__dirname + '/../public/' + f, 'utf8');
-const {Trainer, Suit, D, DAYS, Q} = new Function(rd('suits/solver.js') + rd('trainer/engine.js') + rd('trainer/questions.js') + rd('daily/days.js') + rd('daily/daily.js') + ';return {Trainer,Suit,D:Daily,DAYS,Q:QUESTIONS}')();
+const {facts, Trainer, Suit, D, DAYS, Q} = new Function(rd('suits/solver.js') + rd('trainer/engine.js') + rd('trainer/questions.js') + rd('daily/days.js') + rd('daily/daily.js') + rd('trainer/table.js').match(/function facts\([\s\S]*?\n}\n/)[0] + ';return {facts,Trainer,Suit,D:Daily,DAYS,Q:QUESTIONS}')();
 A.equal(DAYS.length, 300); const all = DAYS.map(d => d.split(', ')); all.forEach(d => { A.equal(d.length, 4); d.forEach((q, i) => A(/^[AKQJT2-9-]+ [AKQJT2-9-]+ \d+$/.test(q) || / \d+$/.test(q), q)); }); A.equal(new Set(all.flat()).size, 1200, 'a suit repeats');
 // Singapore is 8 hours ahead: midnight there is 16:00 UTC
 A.equal(D.today(Date.UTC(2027, 0, 1, 15, 59)), 0); A.equal(D.today(Date.UTC(2027, 0, 1, 16, 0)), 1); A.equal(D.today(Date.UTC(2027, 0, 2, 15, 59, 59)), 1); A.equal(D.today(Date.UTC(2027, 0, 2, 16)), 2); A.equal(D.left(Date.UTC(2027, 0, 2, 15)), 36e5);
@@ -9,10 +9,14 @@ const day = (on, ...s) => ({on, s, m: []}), days = {1: day(1, 100, 100, 100, 100
 A.equal(D.streak(days, 2), 2); A.equal(D.streak(days, 3), 2, 'yesterday still counts'); A.equal(D.streak(days, 4), 1, 'a late day breaks it'); A.equal(D.streak(days, 5), 1); A.equal(D.streak(days, 6), 0);
 A.deepEqual([D.week(days, 2).total, D.week(days, 2).played], [660, 2]); A.deepEqual([D.week(days, 5).total, D.week(days, 5).played], [330, 1]);
 A.equal(D.level(400), 'Grandmaster'); A.equal(D.level(399), 'Master'); A.equal(D.level(0), 'Novice'); A(D.share(days, 2, 2).includes('#2: 260/400') && D.share(days, 2, 2).includes('🟩🟥🟨🟥 Tournament player\nStreak: 2 days')); A(!D.share(days, 1, 2).includes('Streak'));
-let n = 0, right = 0; const end = G => JSON.stringify([G.over, G.won, G.yours, G.best, G.W, G.E, G.tricks, G.mistake, D.points(G)]), deal = (d, k) => { const q = D.suits(d)[k], G = Trainer.game(q.n, q.s, q.need, D.dice(d, k)); if (!G[G.turn]) G.turn = G.turn === 'N' ? 'S' : 'N'; return G; };
+let n = 0, right = 0, told = 0; const end = G => JSON.stringify([G.over, G.won, G.yours, G.best, G.W, G.E, G.tricks, G.mistake, D.points(G)]), deal = (d, k) => { const q = D.suits(d)[k], G = Trainer.game(q.n, q.s, q.need, D.dice(d, k)); if (!G[G.turn]) G.turn = G.turn === 'N' ? 'S' : 'N'; return G; };
 for (let d = 1; d <= 300; d += 3) for (let k = 0; k < 4; k++) for (let r = 0; r < 3; r++) {
   const G = deal(d, k); let mv = ''; while (!G.over) { if (Math.random() < .35 && G[G.turn === 'N' ? 'S' : 'N']) { G.cross(); mv += '+'; } const c = G[G.turn][Math.floor(Math.random() * G[G.turn].length)]; G.lead(c); const o = G[G.now.h === 'N' ? 'S' : 'N'], c2 = o ? o[Math.floor(Math.random() * o.length)] : ''; G.follow(c2); mv += c + (c2 || '-'); }
   const strip = G => { G.tricks.forEach(t => delete t.moved); return end(G); }; if (r === 2) Suit.reset(); const H = D.redo(deal(d, k), mv); A.equal(strip(H), strip(G), `day ${d} suit ${k} ${mv}`);
-  const half = mv.slice(0, 1 + Math.floor(mv.length / 2)), J = D.redo(D.redo(deal(d, k), half), mv.slice(half.length)); A.equal(strip(J), strip(G)); const p = D.points(G); A(G.mistake ? p >= 0 && p <= 80 : p === 100); right += p === 100; n++;
+  const half = mv.slice(0, 1 + Math.floor(mv.length / 2)), J = D.redo(D.redo(deal(d, k), half), mv.slice(half.length)); A.equal(strip(J), strip(G)); const p = D.points(G); if (G.mistake) { // the layouts behind the two percentages
+    const sum = f => G.rows.filter(f).reduce((t, x) => t + x.p, 0), up = G.rows.filter(x => x.best && !x.yours); A(Math.abs(sum(x => x.yours) - G.yours) < 1e-9 && Math.abs(sum(x => x.best) - G.best) < 1e-9, mv); A(up.some(x => x.met) || !G.replay, 'the layout met should be one only the best line wins ' + mv);
+    const every = G.rows.map(x => ({...x, e0: 13 - G.start.join('').length - x.l})), f = facts(every.filter(x => x.best && !x.yours), every); told += !!f; A(!f || f.text && !/undefined|NaN/.test(f.text));
+  }
+  A(G.mistake ? p >= 0 && p <= 80 : p === 100); right += p === 100; n++;
 }
-console.log('replayed', n, 'right', right); console.log('All good');
+console.log('replayed', n, 'right', right, 'explained in words', told); console.log('All good');

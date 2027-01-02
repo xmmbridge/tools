@@ -35,7 +35,7 @@ Table.draw = () => {
 };
 Table.end = () => {
   const d = S.days[day], q = D.suits(day)[k]; if (!looking && d.s.length === k) { d.s.push(D.points(G)); save(); }
-  const parts = verdict(), p = d.s[k]; parts.splice(1, 0, el('p', 'pts', plural(p, 'point'))); const acts = el('div', 'acts');
+  const parts = verdict(), p = d.s[k]; parts.splice(1, 0, el('p', 'pts', plural(p, 'point'))); if (G.rows) parts.push(why()); const acts = el('div', 'acts');
   if (looking) acts.append(btn('Back to my result', () => { looking = false; results(); scrollTo({ top: 0 }); }, 'main')); else acts.append(btn(k < 3 ? `Next: ${NAMES[k + 1]}` : 'See my result', () => { if (k < 3) suit(); else results(); scrollTo({ top: 0 }); }, 'main'));
   if (G.mistake && G.replay) { const list = el('div'), b = btn('Show the best line', () => { list.hidden = !list.hidden; b.textContent = list.hidden ? 'Show the best line' : 'Hide the best line'; }); list.hidden = true; list.append(line(G.replay)); acts.append(b); parts.push(acts, list); } else parts.push(acts);
   const a = el('a', '', 'Try it again in the trainer'); a.href = `/trainer/#${q.n}/${q.s}/${q.need}`; a.target = '_blank'; acts.append(a); $('res').replaceChildren(...parts);

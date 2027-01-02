@@ -43,3 +43,33 @@ function line(R) {
   const o = el('ol'); for (const t of R) { if (t.rest) { o.append(el('li', '', 'The rest are winners.')); continue; } const p = reverse(t.h), W = t.W ? `West plays the ${t.W}` : 'West has none', E = t.E ? `East plays the ${t.E}` : 'East has none', second = t.h === 'S' ? W : E, last = t.h === 'S' ? E : W;
     o.append(el('li', '', `${t.side ? `Cross to ${who(t.h)} with a side entry. ` : ''}Lead the ${t[t.h]} from ${who(t.h)}. ${second}. ${t[p] ? `Play the ${t[p]} from ${who(p)}.` : `${p === 'N' ? 'Dummy' : 'Your hand'} has none.`} ${last}. ${{ N: 'Dummy wins', S: 'Your hand wins', W: 'West wins', E: 'East wins' }[t.by]}.`)); } return o;
 }
+
+// Why the best line is better: the layouts where the two lines part company, and what those layouts have in common.
+// facts() returns {text, exact}. exact: every layout like that is in the list, so it can be put as "whenever".
+function facts(list, every) {
+  const m = every[0].l + every[0].e0, who = { W: 'West', E: 'East' }, n = k => `${k} card${k === 1 ? '' : 's'}`, and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0], out = [];
+  for (const c of Object.keys(every[0].h)) for (const s of 'WE') if (list.every(r => r.h[c] === s)) out.push({ s, c, ok: r => r.h[c] === s });
+  const pair = r => { const q = /\(([AKQJT]) or ([AKQJT])\)/.exec(r.w); return q && r.e.includes(q[0]) ? q[1] + q[2] : ''; }, two = pair(list[0]); if (two && list.every(r => pair(r) === two)) out.push({ t: `the ${two[0]} and ${two[1]} are in different hands`, ok: r => pair(r) === two });
+  // Lengths are told from the side of the defender already named, if there is only one
+  const sides = new Set(out.filter(x => x.s).map(x => x.s)), near = every.filter(r => out.every(x => x.ok(r))), one = sides.size === 1 ? [...sides][0] : null, lens = new Set(list.map(r => r.l)), a = Math.min(...lens), b = Math.max(...lens), A = Math.min(...near.map(r => r.l)), B = Math.max(...near.map(r => r.l)), size = (s, t, ok) => out.push({ z: s, t, ok });
+  const fixed = s => size(s, n(s === 'W' ? a : m - a), r => r.l === a), least = (s, k, ok) => k === 1 ? out.push({ t: `${who[s]} isn’t void`, ok }) : size(s, `${k} or more cards`, ok), most = (s, k, ok) => size(s, k === 1 ? 'only 1 card' : `at most ${k} cards`, ok);
+  if (a === b) { if (a === 0 || a === m) out.push({ t: `${a ? 'West' : 'East'} has every missing card`, ok: r => r.l === a, whole: true }); else if (2 * a === m) out.push({ t: `the missing cards split ${a}-${a}`, ok: r => r.l === a }); else fixed(one || (a > m - a ? 'W' : 'E')); }
+  else if (lens.size === 2 && a + b === m) out.push({ t: a ? `the missing cards split ${b}-${a}, either way round` : 'one defender has every missing card', ok: r => lens.has(r.l) });
+  else if (a > A && b === B) { const ok = r => r.l >= a; one === 'E' && a > 1 ? most('E', m - a, ok) : least('W', a, ok); } else if (b < B && a === A) { const ok = r => r.l <= b; one === 'W' && m - b > 1 ? most('W', b, ok) : least('E', m - b, ok); }
+  else if (a === 1 && b === m - 1 && A === 0 && B === m) out.push({ t: 'neither defender is void', ok: r => r.l >= 1 && r.l < m });
+  else if (a > A || b < B) { const [lo, hi] = one === 'E' ? [m - b, m - a] : [a, b]; size(one || 'W', `${lo} to ${hi} cards`, r => r.l >= a && r.l <= b); }
+  const hit = f => every.filter(r => f.every(x => x.ok(r))).length; let keep = out.filter(x => hit([x]) < every.length); for (const x of [...keep].reverse()) { const less = keep.filter(y => y !== x); if (less.length && hit(less) === hit(keep)) keep = less; } // say nothing that the rest already implies
+  const all = keep.find(x => x.whole); if (all) keep = [all]; if (!keep.length) return null;
+  const z = keep.find(x => x.z), parts = ['W', 'E'].map(s => { const c = keep.filter(x => x.s === s).map(x => x.c), k = z && z.z === s ? z.t : ''; if (c.length === 1 && / 1 card$|^1 card$/.test(k)) return `${who[s]} has the ${c[0]} alone`; return c.length || k ? `${who[s]} has ${k}${k && c.length ? ', including ' : ''}${c.length ? 'the ' + and(c) : ''}` : ''; }).filter(Boolean).concat(keep.filter(x => x.t && !x.z).map(x => x.t));
+  return { text: parts.length > 1 ? parts.slice(0, -1).join(', ') + (parts[0].includes(', ') ? ', and ' : ' and ') + parts.at(-1) : parts[0], exact: hit(keep) === list.length };
+}
+function why() {
+  const box = el('div', 'why'), R = G.rows.map(r => ({ ...r, e0: G.rows.length ? 13 - G.start.join('').length - r.l : 0 })), sum = l => l.reduce((t, r) => t + r.p, 0), up = R.filter(r => r.best && !r.yours), down = R.filter(r => r.yours && !r.best), both = sum(R.filter(r => r.yours && r.best));
+  const part = (list, head, c) => {
+    const d = el('div', c), f = facts(list, R); d.append(el('h3', '', head)); if (f) d.append(el('p', '', f.exact ? `That’s whenever ${f.text}.` : `In all of these, ${f.text}.`));
+    const t = el('table'), tr0 = el('tr'); for (const x of ['West', 'East', 'Chance']) tr0.append(el('th', '', x)); const th = el('thead'), tb = el('tbody'); th.append(tr0); t.append(th, tb); const fill = n => tb.replaceChildren(...list.slice(0, n).map(r => { const x = el('tr', r.met ? 'met' : ''); x.append(el('td', '', r.w), el('td', '', r.e), el('td', '', pc(r.p))); return x; }));
+    const order = [...list].sort((a, b) => b.met - a.met || b.p - a.p); list = order; fill(5); d.append(t); if (list.length > 6) { const b = el('button', '', `Show all ${list.length} layouts`); b.onclick = () => { fill(99); b.remove(); }; d.append(b); } else fill(6); return d;
+  };
+  box.append(el('h2', '', 'Why the best line is better'), part(up, `Only the best line wins: ${pc(sum(up))}`, 'up')); if (down.length) box.append(part(down, `Only your line wins: ${pc(sum(down))}`, 'down'));
+  box.append(el('p', '', `${both > 1e-9 ? `Both lines win another ${pc(both)}. ` : ''}${down.length ? `So the best line comes out ${pc(sum(up) - sum(down))} ahead.` : 'Your line never wins when the best line loses.'}`)); if (up.some(r => r.met)) box.append(el('p', 'soft', 'The marked layout is the one you met. Your odds assume best play after the cards you chose.')); return box;
+}
