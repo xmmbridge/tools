@@ -23,27 +23,35 @@ const Trainer = (() => {
 
   // The student's line as a whole: the cards they played, carried over to every layout where things had gone the same way so far.
   // It isn't carried over where the tricks left are certain (nobody gets that wrong), where an earlier trick was won by the other side,
-  // or where the card was a sensible answer to something only seen at the table, such as a defender showing out. There it is best play.
+  // or where the card was right for what had been seen at the table, such as a defender showing out. There it is best play.
+  // It gives the line's plan and, in `mistakes`, every card that cost something. Each cost is what the line loses when that card is added to
+  // the ones before it, so together they make up the whole gap to the best line.
   function literal(G, path, pos0) {
     const {AVG, pick, fourth} = Suit, need0 = G.need, other = h => h === 'N' ? 'S' : 'N', find = (ranks, c) => ranks.findIndex(x => x.includes(c)), rk = (pos, h) => h === 'N' ? pos.ranksN : pos.ranksS, value = (p, list) => pick(p, list).p;
     const move = (r, p, len) => { const q = new Float64Array(len); for (let w = 0; w < p.length; w++) if (r.map[w] >= 0) q[r.map[w]] += p[w]; return q; }, sure = (p, v) => p.every((x, w) => !x || has(v, w)), take = (s, c) => c ? s.replace(c, '') : s;
     // The positions the student was really in, to judge whether a card was an answer to what had been seen
-    const seen = []; { let pos = pos0, p = pos0.p, miss = pos0.ranksG.flat().join(''), [n, s] = G.start; for (const [k, m] of path.entries()) { const T = G.tricks[k], {h, i, a, t, b} = m; seen.push({pos, p}); const r = step(pos.st, h === 'N' ? i : t, h === 'N' ? t : i, h === 'N' ? b : a, h === 'N' ? a : b); p = move(r, p, r.nx.W); n = take(n, T.N); s = take(s, T.S); miss = take(take(miss, T.W), T.E); if (!miss || !(n || s)) break; pos = setup(n, s, miss); } }
-    const blown = seen.map((x, k) => { let w = need0 - G.tricks.slice(0, k).filter(t => 'NS'.includes(t.by)).length; return w <= 0 || plans(x.pos.st, w).some(v => sure(x.p, v)); }); // certain, and still thrown away
+    const seen = []; { let pos = pos0, p = pos0.p, miss = pos0.ranksG.flat().join(''), [n, s] = G.start; for (const [k, m] of path.entries()) { const T = G.tricks[k], {h, i, a, t, b} = m; seen.push({pos, p, n, s}); const r = step(pos.st, h === 'N' ? i : t, h === 'N' ? t : i, h === 'N' ? b : a, h === 'N' ? a : b); p = move(r, p, r.nx.W); n = take(n, T.N); s = take(s, T.S); miss = take(take(miss, T.W), T.E); if (!miss || !(n || s)) break; pos = setup(n, s, miss); } }
+    const blown = seen.map((x, k) => { const w = need0 - G.tricks.slice(0, k).filter(t => 'NS'.includes(t.by)).length; return w <= 0 || plans(x.pos.st, w).some(v => sure(x.p, v)); }); // certain, and still thrown away
+    // Was the card right for what had been seen, while there was still hope?
+    const wanted = k => need0 - G.tricks.slice(0, k).filter(t => 'NS'.includes(t.by)).length, right = seen.map(({pos, p}, k) => {
+      const need = wanted(k), {h, i, a, t} = path[k]; if (need <= 0) return [true, true]; const top = value(p, plans(pos.st, need)), ok = Suit.secondOk(pos.st, h, a), q = p.map((x, w) => ok(w) ? x : 0), t3 = value(q, third(pos.st, h, i, a, need));
+      return [top > 1e-9 && value(p, afterLead(pos.st, h, i, need)) > top - 1e-9, t3 > 1e-9 && value(q, fourth(pos.st, h, i, a, t, need)) > t3 - 1e-9]; });
     const won = k => 'NS'.includes(G.tricks[k].by) ? 1 : 0;
 
+    let upto = Infinity, swap = null; // count only the student's first `upto` cards, with the last of them swapped for another
+    const trick = k => swap && swap.k === k ? {...G.tricks[k], ...swap.T} : G.tricks[k];
     function go(n, s, miss, need, k, p, met) {
-      const pos = setup(n, s, miss), st = pos.st, free = plans(st, need), T = G.tricks[k]; if (need <= 0 || !T || !st.gT) return free; if (!met && !blown[k] && free.some(v => sure(p, v))) return free.filter(v => sure(p, v));
+      const pos = setup(n, s, miss), st = pos.st, free = plans(st, need), T = 2 * k < upto ? trick(k) : null; if (need <= 0 || !T || !st.gT) return free; if (!met && !blown[k] && free.some(v => sure(p, v))) return free.filter(v => sure(p, v));
       const h = T.h, o = other(h), c = T[h], d = T[o], own = h === 'N' ? n : s, mate = h === 'N' ? s : n; if (!own.includes(c)) return free; const i = find(rk(pos, h), c), two = h === 'S' ? 'W' : 'E';
       const was = seen[k], answer = (mine, bestHere, there) => !met && was && there(mine) > there(bestHere) + 1e-9; // better than the usual card, but only because of what was seen
       if (!met) { const all = Suit.leads(st).map(([x, j]) => ({x, j, c: rk(pos, x)[j][0], v: value(p, afterLead(st, x, j, need))})), top = all.reduce((a, b) => b.v > a.v + 1e-12 ? b : a), me = value(p, afterLead(st, h, i, need));
-        if (me < top.v - 1e-12 && answer([h, c], [top.x, top.c], ([x, y]) => { const j = find(rk(was.pos, x), y); return j < 0 ? 99 : value(was.p, afterLead(was.pos.st, x, j, AVG)); })) return free; }
+        if (me < top.v - 1e-12 && (!swap || swap.k !== k) && right[k][0]) return free; if (me < top.v - 1e-12 && answer([h, c], [top.x, top.c], ([x, y]) => { const j = find(rk(was.pos, x), y); return j < 0 ? 99 : value(was.p, afterLead(was.pos.st, x, j, AVG)); })) return free; }
       let acc = null;
       for (const a of moves(st)) {
         let any = false; for (let w = 0; w < st.W && !any; w++) any = (h === 'N' ? legalE : legalW)(st, w, a); if (!any) continue;
-        const card = a < 0 ? '' : pos.ranksG[a][pos.ranksG[a].length - 1], here = met && a === path[k].a, out = []; let keep = !!d && mate.includes(d);
+        const card = a < 0 ? '' : pos.ranksG[a][pos.ranksG[a].length - 1], here = met && a === path[k].a, out = []; let keep = 2 * k + 1 < upto && !!d && mate.includes(d);
         if (keep && !here) { const ok = Suit.secondOk(st, h, a), q = p.map((x, w) => ok(w) ? x : 0), R2 = rk(pos, o), val = t => value(q, fourth(st, h, i, a, t, need)), own3 = blocks(h === 'N' ? st.s : st.n), top = own3.reduce((x, y) => val(y) > val(x) + 1e-12 ? y : x), me = find(R2, d), wa = path[k].a; if (a >= 0 && a < Math.min(i, me) && !(wa >= 0 && wa < Math.min(path[k].i, path[k].t))) keep = false; // second hand has gone in with something higher
-          else if (was && val(me) < val(top) - 1e-12) { const ws = was.pos.st, wi = find(rk(was.pos, h), c), okw = Suit.secondOk(ws, h, wa), qw = was.p.map((x, w) => okw(w) ? x : 0), there = y => { const j = find(rk(was.pos, o), y); return j < 0 ? 99 : value(qw, fourth(ws, h, wi, wa, j, AVG)); }; if (there(d) > there(R2[top][0]) + 1e-9) keep = false; } }
+          else if (was && val(me) < val(top) - 1e-12) { const ws = was.pos.st, wi = find(rk(was.pos, h), c), okw = Suit.secondOk(ws, h, wa), qw = was.p.map((x, w) => okw(w) ? x : 0), there = y => { const j = find(rk(was.pos, o), y); return j < 0 ? 99 : value(qw, fourth(ws, h, wi, wa, j, AVG)); }; if (right[k][1] && (!swap || swap.k !== k) || there(d) > there(R2[top][0]) + 1e-9) keep = false; } }
 
         for (const t of keep ? [find(rk(pos, o), d)] : blocks(h === 'N' ? st.s : st.n)) {
           let all = null; for (const b of moves(st)) { const W = h === 'N' ? b : a, E = h === 'N' ? a : b; if (W < 0 && E < 0 || W === E && st.g[W] < 2) continue; const r = step(st, h === 'N' ? i : t, h === 'N' ? t : i, W, E); if (!r.map.some(y => y >= 0)) continue;
@@ -55,7 +63,17 @@ const Trainer = (() => {
       }
       return acc || [full(st)];
     }
-    return Suit.pick(pos0.p, go(...G.start, pos0.ranksG.flat().join(''), G.need, 0, pos0.p, true));
+    const line = (n, alt) => { upto = n; swap = alt; const l = pick(pos0.p, go(...G.start, pos0.ranksG.flat().join(''), need0, 0, pos0.p, true)); upto = Infinity; swap = null; return l; }, all = line(Infinity), mistakes = [];
+    let before = G.best, spare = 0; for (let j = 0; j < 2 * seen.length; j++) {
+      const k = j >> 1, T = G.tricks[k], lead = j % 2 === 0, h = lead ? T.h : other(T.h), c = T[h]; if (!c) continue; const now = Math.min(before, line(j + 1).p); if (now > before - 1e-9) continue;
+      const {pos, n, s} = seen[k], hand = x => blocks(x === 'N' ? pos.st.n : pos.st.s).filter(b => b >= 0).map(b => { const r = rk(pos, x)[b]; return [x, b === Suit.lowest(x === 'N' ? pos.st.n : pos.st.s) ? r[r.length - 1] : r[0]]; }), list = lead ? [...(h === 'N' ? n : s ? s : '') ? hand(h) : [], ...((h === 'N' ? s : n) ? hand(other(h)) : [])] : hand(h).reverse();
+      const first = G.mistake.trick === k + 1 && (G.mistake.part === 'lead') === lead; let better = null; if (first) better = [G.mistake.hand, G.mistake.better]; else { let top = -1; for (const [x, y] of list) { if (x === h && find(rk(pos, x), y) === find(rk(pos, x), c)) continue; const v = line(j + 1, {k, T: lead ? {h: x, [x]: y} : {[x]: y}}).p; if (v > top + 1e-9) { top = v; better = [x, y]; } } if (top < now + 1e-9) better = null; }
+      // A loss no other card at that moment would have saved belongs to the mistake it followed from
+      if (!better) { if (mistakes.length) mistakes[mistakes.length - 1].cost += before - now; else spare += before - now; before = now; continue; }
+      mistakes.push({trick: k + 1, part: lead ? 'lead' : 'third', from: h, played: c, hand: better[0], better: better[1], cost: before - now + spare}); before = now; spare = 0;
+    }
+    if (spare) mistakes.push({...G.mistake, cost: spare});
+    return {...all, mistakes};
   }
 
   function game(north, south, need, rnd = Math.random) {
@@ -127,7 +145,7 @@ const Trainer = (() => {
       if (G.won >= need) G.over = 'made'; else if (!opp.length || G.won + left < need) G.over = 'failed'; if (G.over === 'made') { G.mistake = plan = null; G.yours = G.best; } if (G.over) finish(); return T;
     };
     function finish() {
-      if (G.mistake && mine) { const l = literal(G, path, pos0); mine = l.v; G.yours = l.p; }
+      if (G.mistake && mine) { const l = literal(G, path, pos0); mine = l.v; G.yours = l.p; G.mistakes = l.mistakes; }
       const ws = layouts(good()), w = draw((plan && ws.some(y => has(plan, y)) ? ws.filter(y => has(plan, y)) : ws.length ? ws : layouts()).map(x => [p[x], x]))[1]; if (G.mistake && mine) { G.ideal = ideal; G.led = G.mistake.trick === 1 && G.mistake.part === 'lead' ? null : [path[0].h, path[0].i, G.tricks[0][path[0].h]]; } if (G.mistake && mine) G.rows = Suit.layouts(pos0, mine, ideal).map(({r, b, id, ...x}) => ({...x, yours: r, best: b, met: id === w})); const W = G.tricks.map(t => t.W).filter(Boolean), E = G.tricks.map(t => t.E).filter(Boolean); G.w = w;
       pos0.ranksG.forEach((b, x) => { const c = b.filter(y => opp.includes(y)), n = held(w, 'W', x); c.forEach((y, j) => (j >= c.length - n ? W : E).push(y)); });
       const sort = x => x.sort((a, b) => Suit.RANKS.indexOf(a) - Suit.RANKS.indexOf(b)).join(''); G.W = sort(W); G.E = sort(E); if (plan) { const inPlan = ws.filter(y => has(plan, y)); G.replay = !inPlan.length ? null : replay(G.start, need, plan, w, G.W, G.E); }

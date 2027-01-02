@@ -8,7 +8,7 @@ Written for the Claude that works on that app. Read it all before changing anyth
 
 After a wrong line, in this order:
 
-1. The first card that gave something up, and the better one.
+1. Every card that cost something, the better card each time, and what it cost.
 2. Two boxes: the chance of their line and of the best line.
 3. **Your line, step by step**: what they played, trick by trick, then when that line wins. Closed by default.
 4. **The best line, step by step**: the whole plan, including what to do if a finesse loses or someone shows out, then when it wins. Closed by default.
@@ -70,7 +70,9 @@ A real result, for AJT765 opposite Q432 needing all 6, where the student led the
 
 ```json
 {
-  "mistake": "On trick 1, you played the A from dummy. Better: play the 5.",
+  "mistakes": [
+    {"trick": 1, "cost": 0.24, "text": "On trick 1, you played the A from dummy. Better: play the 5."}
+  ],
   "yours": {
     "p": 0.26,
     "steps": [
@@ -100,6 +102,7 @@ A real result, for AJT765 opposite Q432 needing all 6, where the student led the
 ```
 
 - `p` is a chance from 0 to 1. Use `Explain.percent(p)` to show it, so every number on the page rounds the same way.
+- `mistakes` is in the order played, with at least one entry. The costs add up to the gap between `best.p` and `yours.p`. With one mistake, show the sentence alone. With more, show a list with "Cost: 2.4%" after each.
 - `steps` are full sentences. Show them as a numbered list.
 - `why` is the full sentence for the top of the comparison. A "layout" here is one row of the table.
 - `rows` are in the order to show: only the best line, only theirs, then both. Don't sort or cut them. There can be up to 48.
@@ -125,7 +128,7 @@ A real result, for AJT765 opposite Q432 needing all 6, where the student led the
   - the tricks left were certain
   - an earlier trick was won by the other side
   - second hand goes in with something higher
-  - the card was a sensible answer to something only seen at the table, such as a defender showing out
+  - the card was right for what the student had seen at the table, such as a defender showing out
 - Don't ask an AI to rewrite these sentences when the page runs. They come from the solver, and a rewrite can make them wrong.
 
 If a sentence reads badly, fix it in `plan.js` or `explain.js` in `xmmbridge/tools` and copy the file across, so all three places stay the same.

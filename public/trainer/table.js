@@ -34,7 +34,8 @@ $('cn').onclick = $('cs').onclick = () => { Table.move('+'); G.cross(); trick = 
 function verdict(hide) {
   const ok = !G.mistake, h = el('h2', ok ? 'y' : 'n', ok ? 'Right line' : 'Not the best line'), sure = G.best > 1 - 1e-9, parts = [h];
   if (ok) parts.push(el('p', '', sure ? 'This works however the cards lie.' : `This works ${pc(G.best)} of the time, and nothing does better. At the table it will sometimes fail, and that’s just bad luck.`));
-  else { if (!hide) parts.push(el('p', '', Explain.mistake(G)));
+  else { if (!hide) { const m = Explain.mistakes(G), cost = x => el('b', 'cost', ` Cost: ${pc(x.cost)}`), say = (t, x) => { const e = el(t, '', x.text); if (m.length > 1) e.append(cost(x)); return e; };
+      if (m.length === 1) parts.push(say('p', m[0])); else { const o = el('ul', 'slips'); o.append(...m.map(x => say('li', x))); parts.push(o); } }
     const o = el('div', 'odds'); for (const [a, b] of [['Your line', G.yours], ['Best line', G.best]]) { const d = el('div', '', a); d.append(el('b', '', pc(b))); o.append(d); } parts.push(o); }
   parts.push(el('p', '', `West had ${G.W || 'none'}. East had ${G.E || 'none'}.`));
   return parts;
