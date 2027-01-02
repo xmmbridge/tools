@@ -68,6 +68,6 @@ const hash = () => new URLSearchParams({ type: S.type, n: S.n, kind: S.kind, cop
 function save() { try { S.hash = hash(); localStorage.setItem(KEY, JSON.stringify(S)); } catch { } history.replaceState(null, '', '#' + hash()); }
 $('views').replaceChildren(...Object.entries(VIEWS).map(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', k === view); b.onclick = () => { view = k; for (const x of $('views').children) x.setAttribute('aria-pressed', x === b); $('sheets').dataset.v = k; }; return b; }));
 $('pr').replaceChildren(...Object.entries(PRINT).map(([k, t]) => { const i = el('input'); i.type = 'checkbox'; i.checked = on[k]; i.onchange = () => { on[k] = i.checked; printed(); }; return el('label', '', i, t); }));
-$('print').onclick = () => print(); $('link').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('lm').textContent = 'Link copied. Names aren’t included.'; } catch { $('lm').textContent = 'Copy the address from your browser’s address bar instead.'; } };
+$('room').onclick = () => { location.href = '/room/#new&' + hash(); }; $('print').onclick = () => print(); $('link').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('lm').textContent = 'Link copied. Names aren’t included.'; } catch { $('lm').textContent = 'Copy the address from your browser’s address bar instead.'; } };
 draw(); if (Object.values(S.names).some(Boolean)) $('nd').open = true;
 }
