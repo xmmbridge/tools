@@ -14,6 +14,7 @@ function parse(a, b) {
   return H.map(h => [...h].map(c => c === 'X' ? free.shift() : c).sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join(''));
 }
 // ---- clues ----
+const CLUES = false; $('know').hidden = !CLUES; // switched off until it has been tried out. Set to true to bring the panel and clue links back.
 const KN = ['ow', 'oe', 'lw', 'le'];
 function range(t) { t = (t || '').trim().replace(/[–—]/g, '-'); if (!t) return null; const m = /^(\d+)(?:(\+)|-(\d+))?$/.exec(t); if (!m) return undefined; const lo = +m[1], hi = m[2] ? 13 : m[3] ? +m[3] : lo; return lo <= hi && lo <= 13 ? [lo, hi] : undefined; }
 function known() { // the clues in the solver's form, or null when there are none
@@ -139,5 +140,5 @@ $('f').onsubmit = e => e.preventDefault(); $('go').onclick = () => start($('n').
 const load = (a, b) => { $('n').value = a; $('s').value = b; start(a, b); };
 $('eg').innerHTML = 'Try ' + EG.map(x => `<button type="button" data-x="${x}">${x.replace(' ', ' / ')}</button>`).join('');
 $('eg').onclick = e => { const b = e.target.closest('button'); if (b) load(...b.dataset.x.split(' ')); };
-const [first, ...rest] = decodeURIComponent(location.hash).split(';'), m = /^#([2-9TAKQJ]*)-([2-9TAKQJ]*)$/i.exec(first); if (m && (m[1] || m[2])) { $('n').value = m[1].toUpperCase(); $('s').value = m[2].toUpperCase(); start(m[1], m[2], readClues(rest)); if (known()) $('know').open = true; } else load('AKJ32', '654');
+const [first, ...rest] = decodeURIComponent(location.hash).split(';'), m = /^#([2-9TAKQJ]*)-([2-9TAKQJ]*)$/i.exec(first); if (m && (m[1] || m[2])) { $('n').value = m[1].toUpperCase(); $('s').value = m[2].toUpperCase(); start(m[1], m[2], CLUES ? readClues(rest) : {}); if (known()) $('know').open = true; } else load('AKJ32', '654');
 }
