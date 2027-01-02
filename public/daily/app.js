@@ -47,12 +47,25 @@ function results() {
   view('done'); const d = S.days[day], t = D.total(d), run = D.streak(S.days, now), top = D.LEVELS.findIndex(l => l[1] === D.level(t)), live = D.live(S.days, day);
   $('dno').textContent = `Daily Suit #${day}, ${D.date(day)}`; $('lvl').textContent = D.level(t); $('tot').textContent = t; $('up').textContent = top ? `${D.LEVELS[top - 1][0] - t} more points for ${D.LEVELS[top - 1][1]}.` : 'Four best lines out of four.';
   $('rows').replaceChildren(...D.suits(day).map((q, i) => { const li = el('li'), b = btn('', () => look(i)), c = el('span', 'cards'); c.append(el('span', '', q.n || '–'), el('small', '', 'opposite'), el('span', '', q.s || '–')); b.append(el('span', 'mk', D.mark(d.s[i])), el('b', '', NAMES[i]), c, el('span', 'sc', d.s[i])); b.setAttribute('aria-label', `${NAMES[i]}, ${d.s[i]} points. Look at it again`); li.append(b); return li; }));
-  $('ds').textContent = !live ? 'Played after its day, so it doesn’t count towards your streak or week.' : day === now ? `${run > 1 ? `${run} days in a row. ` : ''}${nice(D.week(S.days, now).total)} points this week.` : ''; $('next2').hidden = day !== now; clock(); $('copied').textContent = ''; $('txt').hidden = true;
+  $('ds').textContent = !live ? 'Played after its day, so it doesn’t count towards your streak or week.' : day === now ? `${run > 1 ? `${run} days in a row. ` : ''}${nice(D.week(S.days, now).total)} points this week.` : ''; $('next2').hidden = day !== now; clock(); $('copied').textContent = ''; $('txt').hidden = true; everyone();
 }
 $('share').onclick = async () => {
   const t = D.share(S.days, day, now); if (navigator.share && matchMedia('(pointer:coarse)').matches) try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Result copied. Paste it into WhatsApp.'; } catch { $('txt').hidden = false; $('txt').value = t; $('txt').focus(); $('txt').select(); $('copied').textContent = 'Copy this text and paste it into WhatsApp.'; }
 };
+
+// ---- how everyone did ----
+// Shown only for a finished day, and only when the database answers. Without it the page works as before.
+// A day counts once, and only if it was played on its day. who: this browser's random id. d.sent: the scores got through.
+async function tell(n) { const d = S.days[n], live = D.live(S.days, n); if (!S.who) { S.who = Everyone.id(); save(); } const x = await Everyone.done(n, S.who, d.s, live); if (x && live && !d.sent) { d.sent = 1; save(); } return x; }
+async function everyone() {
+  const n = day, box = $('all'); box.hidden = true; const x = await tell(n); if (!x || day !== n || $('done').hidden) return; const c = D.crowd(x, n === now);
+  $('alln').textContent = c.text; $('allr').textContent = c.rank; $('alla').hidden = c.average === undefined; if (c.average !== undefined) { $('avme').textContent = D.total(S.days[n]); $('av').textContent = c.average; }
+  $('allb').hidden = $('allt').hidden = !c.best; if (c.best) $('allb').replaceChildren(...c.best.map((p, i) => { const li = el('li'), b = el('i'); b.append(el('s')); b.firstChild.style.width = p; li.append(el('span', '', NAMES[i]), b, el('b', '', p)); return li; })); box.hidden = false;
+}
+// Days finished without a connection. The database takes them for 3 days.
+for (let n = now; n > 0 && n >= now - 3; n--) if (D.live(S.days, n) && !S.days[n].sent) tell(n);
+
 for (const b of document.querySelectorAll('.front')) b.onclick = () => go(0);
 
 const route = () => { const n = parseInt(location.hash.slice(1)) || 0; now = D.today(); open(n > 0 && n <= now ? n : 0); }; addEventListener('popstate', route); route();

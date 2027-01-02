@@ -16,5 +16,13 @@ const Daily = (() => {
   function streak(days, now) { let n = live(days, now) ? now : now - 1, c = 0; while (n > 0 && live(days, n)) { c++; n--; } return c; }
   function week(days, now) { const first = now - weekday(now), list = Array.from({ length: 7 }, (_, i) => ({ n: first + i, t: live(days, first + i) ? total(days[first + i]) : null })), got = list.filter(x => x.t !== null); return { list, played: got.length, total: got.reduce((a, x) => a + x.t, 0) }; }
   const share = (days, n, now) => { const d = days[n], r = n === now ? streak(days, now) : 0; return `Daily Suit #${n}: ${total(d)}/400 ♠\n${d.s.map(mark).join('')} ${level(total(d))}${r > 1 ? `\nStreak: ${r} days` : ''}\nhttps://tools.xmmbridge.club/daily/`; };
-  return { today, left, date, weekday, suits, points, mark, total, done, level, LEVELS, dice, redo, live, streak, week, share };
+  // How everyone did, in words. x comes from everyone.js. Percentages wait until 10 people have played, as they say little before that.
+  const FEW = 10, pct = (a, b) => Math.round(100 * a / b) + '%';
+  function crowd(x, isToday) {
+    const when = isToday ? ' so far today' : ' on the day'; if (!x.n) return { n: 0, text: 'Nobody finished this one on its day.', rank: '', best: null };
+    if (x.n === 1 && x.counted) return { n: 1, text: isToday ? 'You’re the first to finish today. Come back later to see how others did.' : 'You were the only one to finish on the day.', rank: '', best: null };
+    const others = x.n - (x.counted ? 1 : 0), rank = x.n < FEW ? '' : !x.above ? 'Nobody has scored higher.' : x.below ? `You beat ${pct(x.below, others)} of them.` : '';
+    return { n: x.n, text: `${x.n.toLocaleString('en-GB')} ${x.n === 1 ? 'person has' : 'people have'} finished${when}.`.replace(' have finished on', ' finished on').replace(' has finished on', ' finished on'), average: x.average, rank, best: x.n < FEW ? null : x.best.map(b => pct(b, x.n)) };
+  }
+  return { crowd, today, left, date, weekday, suits, points, mark, total, done, level, LEVELS, dice, redo, live, streak, week, share };
 })();
