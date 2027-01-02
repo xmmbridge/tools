@@ -1,4 +1,4 @@
-const $ = i => document.getElementById(i), KEY = 'suit-trainer', NAMES = ['Easy', 'Medium', 'Hard'], el = (t, c, x) => Object.assign(document.createElement(t), { className: c || '', textContent: x ?? '' });
+const $ = i => document.getElementById(i), KEY = 'suit-trainer', NAMES = ['Easy', 'Medium', 'Hard', 'Safety'], el = (t, c, x) => Object.assign(document.createElement(t), { className: c || '', textContent: x ?? '' });
 // Progress stays in this browser. log: question -> [goes, right first time, right last time]. recent: the last 20 first goes, 1 for right.
 let S = { level: 0, log: {}, recent: [], run: 0 }; try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { } const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 if (S.done) { S.done.flat().forEach(k => { S.log[k] ??= [1, 1, 1]; }); delete S.done; save(); }
@@ -20,7 +20,7 @@ const face = (c, tag = 'div') => { const b = el(tag, 'c'); b.append(c, el('small
 const off = ([r, s]) => { const b = el('div', 'c' + (s === '♣' ? '' : ' red')); b.append(r, el('small', '', s)); return b; };
 function draw(say) {
   $('lv').replaceChildren(...NAMES.map((x, i) => { const b = el('button', '', x); b.append(el('small', '', `${solved(i)} of ${QUESTIONS[i].length}`)); b.setAttribute('aria-pressed', !q.own && !fixing && i === S.level); b.onclick = () => { S.level = i; S.run = 0; fixing = false; save(); next(); }; return b; }));
-  $('need').textContent = `Take ${G.need === Math.max(q.n.length, q.s.length) ? 'all ' : ''}${tr(G.need)}`; $('won').textContent = `${G.won} won`;
+  $('need').textContent = `Take ${G.need === Math.max(q.n.length, q.s.length) ? 'all ' : ''}${tr(G.need)}` + (!q.own && QUESTIONS[3].includes(q.key) ? ' safely' : ''); $('won').textContent = `${G.won} won`;
   const lead = !G.now, act = G.over || busy ? null : lead ? G.turn : reverse(G.now.h);
   for (const h of 'NS') { const box = $(h === 'N' ? 'hn' : 'hs'), row = box.querySelector('.hand'), cards = G[h].replace(trick?.[h] || '-', ''); box.classList.toggle('on', act === h); row.replaceChildren(...[...cards].map(c => { const b = face(c, 'button'); b.disabled = act !== h; b.onclick = () => lead ? play(c) : follow(c); return b; })); if (!cards) row.append(el('span', 'void', 'No cards left')); }
   $('mid').replaceChildren(...[['N', 'n'], ['W', 'w'], ['E', 'e'], ['S', 's']].map(([h, a]) => { const d = el('div'); d.style.gridArea = a; if (trick && h in trick) { const c = trick[h] ? face(trick[h]) : off(toss(h)); if (trick.by === h) c.classList.add('win'); d.append(c); } if (h === 'W' || h === 'E') d.append(h === 'W' ? 'West' : 'East'); return d; }));
@@ -40,7 +40,7 @@ $('cn').onclick = $('cs').onclick = () => { G.cross(); trick = null; if (G.trick
 
 function end() {
   const ok = !G.mistake, r = $('res'), m = G.mistake, first = !tried; tried = true; let up = false;
-  if (!q.own) { const was = S.log[q.key]; if (!was) { S.recent = [...S.recent, +ok].slice(-20); } S.log[q.key] = [(was?.[0] || 0) + 1, was ? was[1] : +ok, +ok]; if (first && !fixing) S.run = ok ? S.run + 1 : 0; up = S.run >= 5 && S.level < 2 && !fixing; save(); progress(); }
+  if (!q.own) { const was = S.log[q.key]; if (!was) { S.recent = [...S.recent, +ok].slice(-20); } S.log[q.key] = [(was?.[0] || 0) + 1, was ? was[1] : +ok, +ok]; if (first && !fixing) S.run = ok ? S.run + 1 : 0; up = S.run >= 5 && S.level < QUESTIONS.length - 1 && !fixing; save(); progress(); }
   const h = el('h2', ok ? 'y' : 'n', ok ? 'Right line' : 'Not the best line'), sure = G.best > 1 - 1e-9, parts = [h];
   if (ok) parts.push(el('p', '', sure ? 'This works however the cards lie.' : `This works ${pc(G.best)} of the time, and nothing does better. At the table it will sometimes fail, and that’s just bad luck.`));
   else { const lead = m.part === 'lead', did = lead ? `you led the ${m.played} from ${who(m.from)}` : `you played the ${m.played} from ${who(m.from)}`, same = lead && m.hand !== m.from; parts.push(el('p', '', `On trick ${m.trick}, ${did}. Better: ${lead ? 'lead' : 'play'} the ${m.better}${lead ? ` from ${who(m.hand)}` : ''}${same ? ', crossing with a side entry first' : ''}.`));
