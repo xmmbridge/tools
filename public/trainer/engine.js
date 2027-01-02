@@ -24,7 +24,7 @@ const Trainer = (() => {
   function game(north, south, need, rnd = Math.random) {
     begin(0); const pos0 = setup(north, south), st0 = pos0.st, p = pos0.p, best = path => Suit.pick(p, following(st0, need, path));
     const G = {N: north, S: south, need, won: 0, turn: 'S', tricks: [], now: null, over: null, mistake: null, crossed: 0, start: [north, south]};
-    let st = st0, pos = pos0, opp = pos0.ranksG.flat(), cur = Int32Array.from({length: st0.W}, (_, w) => w), alive = new Uint8Array(st0.W).fill(1), path = [], top = best([]), plan = null; G.best = G.yours = top.p;
+    let st = st0, pos = pos0, opp = pos0.ranksG.flat(), cur = Int32Array.from({length: st0.W}, (_, w) => w), alive = new Uint8Array(st0.W).fill(1), path = [], top = best([]), plan = null, mine = null, ideal = null, mixed = false; G.best = G.yours = top.p;
     const layouts = f => { const o = []; for (let w = 0; w < st0.W; w++) if (alive[w] && cur[w] >= 0 && (!f || f(w))) o.push(w); return o; };
     const draw = list => { let z = list.reduce((n, x) => n + x[0], 0) * rnd(); for (const x of list) if ((z -= x[0]) <= 0) return x; return list[list.length - 1]; };
     const block = (ranks, c) => ranks.findIndex(x => x.includes(c)), ranks = h => h === 'N' ? pos.ranksN : pos.ranksS, other = h => h === 'N' ? 'S' : 'N';
@@ -40,11 +40,14 @@ const Trainer = (() => {
     const sure = path => { const list = following(st0, need, path).map(v => ({v, p: Suit.chance(p, v), here: 0})), m = Math.max(...list.map(x => x.p)); let b = null; for (const x of list) { if (x.p < m - EPS) continue; for (const w of layouts()) if (has(x.v, w)) x.here += p[w]; if (!b || x.here > b.here) b = x; } return b; };
     // Mark a choice. advice() says what would have been better, and is only asked for at the first mistake.
     function mark(next, advice) {
-      if (!G.mistake) top = sure(path); const b = sure(next), lost = b.p < G.yours - EPS, here = !G.mistake && b.here < top.here - EPS;
+      if (!G.mistake) top = sure(path); const was = top, b = sure(next), lost = b.p < G.yours - EPS, here = !G.mistake && b.here < top.here - EPS;
       if ((lost || here) && !G.mistake) {
         const list = following(st0, need, next), safe = ws => list.some(v => ws.every(w => has(v, w))), rest = layouts(w => has(top.v, w)); // can it still lose, from here?
         if (!safe(layouts())) { G.mistake = {trick: G.tricks.length + 1, ...advice(toNow(top.v))}; plan = top.v; if (!safe(rest)) for (let w = 0; w < st0.W; w++) if (!has(plan, w)) alive[w] = 0; }
       }
+      // mine: the layouts where the student's line works, with best play from there on. ideal: the same for the best line.
+      if ((lost || here) && !ideal) ideal = was.v;
+      if (lost) { mine = b.v; mixed = false; } else if (G.mistake && !here && !mixed) mine = b.v; else if (G.mistake) { mixed = true; mine = Uint32Array.from(mine || was.v); for (const w of layouts()) if (!has(b.v, w)) mine[w >>> 5] &= ~(1 << (w & 31)); else set(mine, w); }
       if (lost) G.yours = b.p; else if (here && G.mistake) G.yours -= top.here - b.here;
       top = b; path = next;
     }
@@ -87,7 +90,7 @@ const Trainer = (() => {
       if (G.won >= need) G.over = 'made'; else if (!opp.length || G.won + left < need) G.over = 'failed'; if (G.over === 'made') { G.mistake = plan = null; G.yours = G.best; } if (G.over) finish(); return T;
     };
     function finish() {
-      const ws = layouts(good()), w = draw((plan && ws.some(y => has(plan, y)) ? ws.filter(y => has(plan, y)) : ws.length ? ws : layouts()).map(x => [p[x], x]))[1], W = G.tricks.map(t => t.W).filter(Boolean), E = G.tricks.map(t => t.E).filter(Boolean); G.w = w;
+      const ws = layouts(good()), w = draw((plan && ws.some(y => has(plan, y)) ? ws.filter(y => has(plan, y)) : ws.length ? ws : layouts()).map(x => [p[x], x]))[1]; if (G.mistake && mine) { G.ideal = ideal; G.led = G.mistake.trick === 1 && G.mistake.part === 'lead' ? null : [path[0].h, path[0].i, G.tricks[0][path[0].h]]; } if (G.mistake && mine) G.rows = Suit.layouts(pos0, mine, ideal).map(({r, b, id, ...x}) => ({...x, yours: r, best: b, met: id === w})); const W = G.tricks.map(t => t.W).filter(Boolean), E = G.tricks.map(t => t.E).filter(Boolean); G.w = w;
       pos0.ranksG.forEach((b, x) => { const c = b.filter(y => opp.includes(y)), n = held(w, 'W', x); c.forEach((y, j) => (j >= c.length - n ? W : E).push(y)); });
       const sort = x => x.sort((a, b) => Suit.RANKS.indexOf(a) - Suit.RANKS.indexOf(b)).join(''); G.W = sort(W); G.E = sort(E); if (plan) { const inPlan = ws.filter(y => has(plan, y)); G.replay = !inPlan.length ? null : replay(G.start, need, plan, w, G.W, G.E); }
     }

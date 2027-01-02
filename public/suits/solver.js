@@ -145,6 +145,20 @@ const Suit = (() => {
     for (const [h, i] of leads(st)) for (const t of blocks(h === 'N' ? st.s : st.n)) { const b = pick(p, afterLead(st, h, i, need, {a, t})); out.push({h, i, t, v: b.v, p: b.p}); }
     return out.sort((x, y) => y.p - x.p);
   }
+  // Every layout with its chance and result, for showing to people. l: how many cards West has. h: who has each honour, or '' if it could be either.
+  // Some cards of one opposing block: "(K or Q)", "(2 of K Q J)", or x for small ones
+  function some(cards, k, tail) {
+    if (!k) return ''; if (tail && !'AKQJ'.includes(cards[0])) return Array(k).fill('x').join(' ');
+    return k === cards.length ? cards.join(' ') : k === 1 ? `(${cards.join(' or ')})` : `(${k} of ${cards.join(' ')})`;
+  }
+  function layouts(pos, v, v2, at0 = {}) { // at0: cards whose place is known
+    const {st, p, ranksG} = pos, g = st.g.length, out = [], sides = ranksG.map(r => ({W: r.filter(c => at0[c] === 'W'), E: r.filter(c => at0[c] === 'E'), free: r.filter(c => !at0[c])}));
+    for (let w = 0; w < st.W; w++) {
+      if (!p[w]) continue; const W = [], E = [], h = {}; let l = 0; for (let i = 0; i < g; i++) { const k = west(st, w, i), s = sides[i]; l += k; for (const c of ranksG[i]) if ('AKQJT'.includes(c)) h[c] = k === st.g[i] ? 'W' : k === 0 ? 'E' : ''; W.push(...s.W, some(s.free, k - s.W.length, i === g - 1)); E.push(...s.E, some(s.free, st.g[i] - k - s.E.length, i === g - 1)); }
+      out.push({w: W.filter(Boolean).join(' ') || '–', e: E.filter(Boolean).join(' ') || '–', id: w, l, h, p: p[w], r: at(v, w), ...(v2 ? {b: at(v2, w)} : {})});
+    }
+    return out.sort((a, b) => b.p - a.p);
+  }
   const reset = () => { memo = new Map(); states = new Map(); };
-  return {AVG, at, nothing, secondOk, thirdChoice, leadChoice, carry, lines, lowest, only, RANKS, TooBig, setup, begin, best, reset, plans, afterLead, following, third, fourth, step, blocks, moves, leads, legalW, legalE, west, westTotal, has, set, full, inside, chance, pick, stats: () => [states.size, memo.size]};
+  return {AVG, at, layouts, nothing, secondOk, thirdChoice, leadChoice, carry, lines, lowest, only, RANKS, TooBig, setup, begin, best, reset, plans, afterLead, following, third, fourth, step, blocks, moves, leads, legalW, legalE, west, westTotal, has, set, full, inside, chance, pick, stats: () => [states.size, memo.size]};
 })();

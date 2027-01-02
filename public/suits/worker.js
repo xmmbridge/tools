@@ -1,23 +1,10 @@
 // Runs the solver away from the page, so the screen never freezes.
 importScripts('solver.js');
-const LIMIT = 15000, {AVG, at} = Suit;
+const LIMIT = 15000, {AVG, at, layouts} = Suit;
 const last = a => a[a.length - 1];
 const side = (pos, h) => h === 'N' ? pos.ranksN : pos.ranksS, other = h => h === 'N' ? 'S' : 'N';
 const lowBlock = (pos, h) => Suit.lowest(h === 'N' ? pos.st.n : pos.st.s);
 
-// Some cards of one opposing block: "(K or Q)", "(2 of K Q J)", or x for small ones
-function some(cards, k, tail) {
-  if (!k) return ''; if (tail && !'AKQJ'.includes(cards[0])) return Array(k).fill('x').join(' ');
-  return k === cards.length ? cards.join(' ') : k === 1 ? `(${cards.join(' or ')})` : `(${k} of ${cards.join(' ')})`;
-}
-function layouts(pos, v, v2, at0 = {}) { // at0: cards whose place is known
-  const {st, p, ranksG} = pos, g = st.g.length, out = [], sides = ranksG.map(r => ({W: r.filter(c => at0[c] === 'W'), E: r.filter(c => at0[c] === 'E'), free: r.filter(c => !at0[c])}));
-  for (let w = 0; w < st.W; w++) {
-    if (!p[w]) continue; const W = [], E = []; for (let i = 0; i < g; i++) { const k = Suit.west(st, w, i), s = sides[i]; W.push(...s.W, some(s.free, k - s.W.length, i === g - 1)); E.push(...s.E, some(s.free, st.g[i] - k - s.E.length, i === g - 1)); }
-    out.push({w: W.filter(Boolean).join(' ') || '–', e: E.filter(Boolean).join(' ') || '–', p: p[w], r: at(v, w), ...(v2 ? {b: at(v2, w)} : {})});
-  }
-  return out.sort((a, b) => b.p - a.p);
-}
 // Names the cards for a lead from block i and partner's card from block t. Cards in a block are equals:
 // show the top one when it is meant to win, otherwise the smallest.
 function name(pos, h, i, t) {
