@@ -20,14 +20,14 @@ Table.draw = () => {
 Table.end = () => {
   const ok = !G.mistake, r = $('res'), first = !tried; tried = true; let up = false;
   if (!q.own) { const was = S.log[q.key]; if (!was) { S.recent = [...S.recent, +ok].slice(-20); } S.log[q.key] = [(was?.[0] || 0) + 1, was ? was[1] : +ok, +ok]; if (first && !fixing) S.run = ok ? S.run + 1 : 0; up = S.run >= 5 && S.level < QUESTIONS.length - 1 && !fixing; save(); progress(); }
-  const parts = verdict();
-  const list = el('div'); list.hidden = true;
+  const show = gaveUp => { const parts = verdict(!gaveUp), list = el('div'); list.hidden = true; if (gaveUp) parts.push(...explained());
   const acts = el('div', 'acts'), btn = (t, f, c) => { const b = el('button', c, t); b.onclick = f; acts.append(b); return b; };
-  if (q.own) btn('Play it again', restart, 'main'); else btn(!fixing ? 'Next question' : wrongs().length ? `Next mistake (${wrongs().length} left)` : 'All fixed. New question', next, 'main'); if (q.own) btn('Back to the questions', next); else btn('Try again', restart);
-  if (!ok && G.replay) { const b = btn('Show the best line', () => { list.hidden = !list.hidden; b.textContent = list.hidden ? 'Show the best line' : 'Hide the best line'; }); list.append(line(G.replay)); }
-  const a = el('a', '', 'See all the odds'); a.href = `/suits/#${q.n}-${q.s}`; a.target = '_blank'; acts.append(a);
+  if (!ok && !gaveUp) { btn('Try again', restart, 'main'); btn('Give up, show me why', () => { show(true); $('res').scrollIntoView({ block: 'start' }); }); } else if (q.own) btn('Play it again', restart, 'main');
+  if (!q.own) btn(!fixing ? 'Next question' : wrongs().length ? `Next mistake (${wrongs().length} left)` : 'All fixed. New question', next, ok || gaveUp ? 'main' : ''); if (q.own) btn('Back to the questions', next); else if (ok || gaveUp) btn('Try again', restart);
+  if (gaveUp && G.replay) { const b = btn('See it on these cards', () => { list.hidden = !list.hidden; b.textContent = list.hidden ? 'See it on these cards' : 'Hide the play'; }); list.append(line(G.replay)); }
+  if (ok || gaveUp) { const a = el('a', '', 'See all the odds'); a.href = `/suits/#${q.n}-${q.s}`; a.target = '_blank'; acts.append(a); }
   if (up) { const u = el('p', '', `Five right in a row. `); const b = el('button', '', `Try ${NAMES[S.level + 1]}`); b.onclick = () => { S.level++; S.run = 0; save(); next(); }; u.append(b); parts.push(u); }
-  parts.push(acts, list); r.replaceChildren(...parts);
+  parts.push(acts, list); r.replaceChildren(...parts); }; show(false);
 };
 function progress() {
   const box = $('pbox'), goes = QUESTIONS.map(l => l.filter(k => S.log[k])), n = goes.flat().length; if (!n) { box.replaceChildren(el('p', '', 'Nothing yet. Your results will show here after the first question.')); return; }

@@ -56,6 +56,7 @@ Checked with `node tests/suits.js`, which plays plans against every layout and d
 - `engine.js` plays one suit against the student, using `suits/solver.js`. The hidden cards depend on the student's play: a best line always makes the target and any worse line always fails. The comment at the top explains how. Check it with `node tests/trainer.js`.
 - `questions.js` holds the questions, as dummy, declarer and target. `node scripts/trainer-questions.js` picks a new set of 1,200: easy, medium, hard and safety plays, 300 each.
 - `table.js` is the playing table and the explanation afterwards. Daily Suit uses it too.
+- After a wrong line the better card stays hidden until the player presses Give up. Then the same explanation as in Daily Suit appears.
 - `app.js` runs the page. Progress (`log`, `recent`) is saved in the browser and never sent anywhere. A link such as `/trainer/#AJT2/543/2` opens that question.
 
 The lead stays with the hand that won the last trick. The side entry button moves it, as often as the student likes.
@@ -64,8 +65,8 @@ The lead stays with the hand that won the last trick. The side entry button move
 
 - Four suits a day, the same for everyone, changing at midnight in Singapore. Day 1 is 2 January 2027.
 - `days.js` lists 300 days and then starts again. Don't change a day that has been played. To add days, append lines. `scripts/daily-days.js` made the list; running it again changes every day.
-- After a wrong line, `why()` in `trainer/table.js` shows every layout either line wins, with the two lines side by side. `facts()` puts what they have in common into words. The layouts come from `G.rows` in `trainer/engine.js`.
-- `yourLine()` and `winsWhen()` in `trainer/table.js` tell what the student played, and when each line wins.
+- After a wrong line, `Explain.of(G)` in `trainer/explain.js` gives both lines in words and every layout either line wins, as plain data. `explained()` in `trainer/table.js` draws it. The layouts come from `G.rows` in `trainer/engine.js`.
+- `docs/suit-explanations.md` tells another app how to use the same explanation.
 - `trainer/plan.js` turns the solver's plan for the whole suit into words, one step a trick.
 - `daily.js` works out dates, points, levels and streaks. Check it with `node tests/daily.js`.
 - Every card played is saved in the browser, so a half-played suit carries on after a reload. Nothing is sent anywhere. Changing `trainer/engine.js` can make an old result play back differently.
