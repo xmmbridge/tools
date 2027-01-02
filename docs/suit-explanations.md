@@ -132,8 +132,8 @@ If a sentence reads badly, fix it in `plan.js` or `explain.js` in `xmmbridge/too
 
 ## Checking it
 
-1. Run `node test.js` in the folder with the four files. It should say "All good".
-2. Play AJT765 opposite Q432 for 6 tricks, leading the Q and playing the A. The chances should be 26% and 50%.
+1. Run `node test.js` in the folder with the four files. It should end with "All good".
+2. Play AJT765 opposite Q432 for 6 tricks, leading the Q and playing the A when West plays low. The chances should be 26% and 50%. If West covers with the K, the A is right, so start again.
 3. Get a suit wrong and choose to try again. Nothing should give the answer away.
 4. Give up. The table's totals should match the two boxes.
 5. Look at it on a phone, in light and dark mode.
