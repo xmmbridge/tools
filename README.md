@@ -14,6 +14,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/timer/` | Teammatch timer |
 | `public/dealer/` | Hand dealer |
 | `public/scorer/` | Scorer |
+| `public/movements/` | Movement planner |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -120,7 +121,7 @@ Never commit a member list, or a real session or `.bws` file, because they hold 
 
 ## Movement engine
 
-`public/shared/movement.js` works out who sits where, against whom and with which boards, for 2 to 4 tables of pairs or teams. It has no page of its own. Everything that needs movements should use it, and none should work out its own.
+`public/shared/movement.js` works out who sits where, against whom and with which boards, for 2 to 4 tables of pairs or teams. The movement planner (`public/movements/`) is the first page to use it, and only asks, explains and prints. Everything that needs movements should use it, and none should work out its own.
 
 - `plan` makes a movement, `check` tests one from scratch, `options` lists those that fit the time, and `guide` and `atTable` give one pair's or one table's rounds.
 - It knows only pair and table numbers. Names and scores belong to whatever uses it.
