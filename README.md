@@ -8,6 +8,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/synrey/` | Synrey to LIN converter |
 | `public/suits/` | Suit combination solver |
 | `public/trainer/` | Suit combination trainer |
+| `public/daily/` | Daily Suit |
 | `public/diagrams/` | Hand diagram maker |
 | `public/pbn/` | PBN editor |
 | `public/timer/` | Teammatch timer |
@@ -53,9 +54,17 @@ Checked with `node tests/suits.js`, which plays plans against every layout and d
 
 - `engine.js` plays one suit against the student, using `suits/solver.js`. The hidden cards depend on the student's play: a best line always makes the target and any worse line always fails. The comment at the top explains how. Check it with `node tests/trainer.js`.
 - `questions.js` holds the questions, as dummy, declarer and target. `node scripts/trainer-questions.js` picks a new set of 1,200: easy, medium, hard and safety plays, 300 each.
+- `table.js` is the playing table and the explanation afterwards. Daily Suit uses it too.
 - `app.js` runs the page. Progress (`log`, `recent`) is saved in the browser and never sent anywhere. A link such as `/trainer/#AJT2/543/2` opens that question.
 
 The lead stays with the hand that won the last trick. The side entry button moves it, as often as the student likes.
+
+## Daily Suit
+
+- Four suits a day, the same for everyone, changing at midnight in Singapore. Day 1 is 2 January 2027.
+- `days.js` lists 300 days and then starts again. Don't change a day that has been played. To add days, append lines. `scripts/daily-days.js` made the list; running it again changes every day.
+- `daily.js` works out dates, points, levels and streaks. Check it with `node tests/daily.js`.
+- Every card played is saved in the browser, so a half-played suit carries on after a reload. Nothing is sent anywhere. Changing `trainer/engine.js` can make an old result play back differently.
 
 ## Hand diagram maker
 
