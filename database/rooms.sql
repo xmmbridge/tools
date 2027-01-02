@@ -12,7 +12,8 @@ create table rooms.room (
   id uuid primary key default gen_random_uuid(), code text not null unique, host text not null, -- host: hash of the host's token
   title text not null, mode text not null check (mode in ('mp', 'imps', 'teams')), plan jsonb not null, held date not null,
   round int not null default 0, last int not null, version bigint not null default 1, made timestamptz not null default now(),
-  pin text not null default '', misses int not null default 0, missed timestamptz not null default now() -- the host's PIN, for hosting from another device
+  pin text not null default '', misses int not null default 0, missed timestamptz not null default now(), -- the host's PIN, for hosting from another device
+  bids boolean not null default false -- players are asked for the auction too
 );
 create index on rooms.room (made);
 create table rooms.pair (
@@ -23,7 +24,9 @@ create table rooms.phone (token text primary key, room uuid not null references 
 create index on rooms.phone (room);
 create table rooms.score (
   room uuid not null references rooms.room on delete cascade, round int not null, tbl int not null, board int not null, ns int not null, ew int not null,
-  result jsonb not null, by_pair int not null, agreed boolean not null default false, queried boolean not null default false, primary key (room, round, tbl, board)
+  result jsonb not null, by_pair int not null, agreed boolean not null default false, queried boolean not null default false,
+  calls text not null default '', -- the auction, from the dealer: '1D P 1S X P P P'. Empty when nobody entered it.
+  primary key (room, round, tbl, board)
 );
 create table rooms.hand (room uuid not null references rooms.room on delete cascade, board int not null, hand jsonb not null, primary key (room, board));
 -- The host's member list, {"number": "name"}, so players can join with a member number. Nothing else about members is kept, and it goes when the room does.
@@ -56,6 +59,25 @@ create function rooms.valid(s jsonb) returns boolean language sql immutable set 
     and s->>'level' ~ '^[1-7]$' and s->>'strain' in ('C', 'D', 'H', 'S', 'NT') and s->>'dbl' in ('', 'x', 'xx') and s->>'by' in ('N', 'E', 'S', 'W')
     and s->>'tricks' ~ '^([0-9]|1[0-3])$' and s->>'lead' ~ '^([SHDC][AKQJT2-9])?$'), false)
 $$;
+
+-- The auction to keep with a score: tidied, or '' unless it is legal, complete and ends in that very contract.
+-- It is never a reason to refuse a score. Dealer N deals board 1, E board 2, and so on, as on the boards themselves.
+create function rooms.auction(t text, board int, s jsonb) returns text language plpgsql immutable set search_path = '' as $$
+declare a text[]; c text; i int := 0; hi int := 0; rank int; who int := -1; dbl text := ''; p int := 0; strain text; k int; ends int := 4;
+begin
+  if coalesce(t, '') = '' or length(t) > 1000 or s ? 'np' then return ''; end if; a := string_to_array(trim(t), ' ');
+  foreach c in array a loop
+    if p >= ends then return ''; end if; -- it was already over
+    if c = 'P' then p := p + 1;
+    elsif c = 'X' then if who < 0 or dbl <> '' or (i - who) % 2 = 0 then return ''; end if; dbl := 'x'; p := 0;
+    elsif c = 'XX' then if dbl <> 'x' or (i - who) % 2 = 1 then return ''; end if; dbl := 'xx'; p := 0;
+    elsif c ~ '^[1-7][CDHSN]$' then rank := left(c, 1)::int * 5 + strpos('CDHSN', right(c, 1)); if rank <= hi then return ''; end if; hi := rank; who := i; dbl := ''; p := 0; ends := 3;
+    else return ''; end if; i := i + 1;
+  end loop;
+  if p < ends then return ''; end if; if who < 0 then return case when s ? 'pass' then array_to_string(a, ' ') else '' end; end if; if s ? 'pass' then return ''; end if;
+  strain := right(a[who + 1], 1); for k in 0..who loop if k % 2 = who % 2 and a[k + 1] ~ '^[1-7]' and right(a[k + 1], 1) = strain then i := k; exit; end if; end loop; -- i: who bid the suit first
+  return case when s->>'level' = left(a[who + 1], 1) and s->>'strain' = case strain when 'N' then 'NT' else strain end and s->>'dbl' = dbl and s->>'by' = substr('NESW', (board - 1 + i) % 4 + 1, 1) then array_to_string(a, ' ') else '' end;
+end $$;
 
 -- Moves on as soon as every score of the round is in and agreed
 create function rooms.settle(r uuid) returns void language plpgsql volatile set search_path = '' as $$
@@ -159,13 +181,13 @@ create function rooms.show(r uuid, me int) returns jsonb language sql stable set
   select jsonb_build_object('v', x.version, 'code', x.code, 'title', x.title, 'mode', x.mode, 'held', x.held, 'plan', x.plan, 'round', x.round, 'last', x.last, 'me', me, 'ends', x.made + interval '3 days',
     'key', rooms.hash(x.id::text),
     'pairs', (select jsonb_agg(jsonb_build_object('pair', p.pair, 'a', p.a, 'b', p.b, 'on', p.pin is not null) || case when me = 0 or me = p.pair then jsonb_build_object('pin', p.pin) else '{}' end order by p.pair) from rooms.pair p where p.room = r),
-    'scores', (select coalesce(jsonb_agg(jsonb_build_object('round', s.round, 'table', s.tbl, 'board', s.board, 'ns', s.ns, 'ew', s.ew, 'result', s.result, 'by', s.by_pair, 'agreed', s.agreed, 'queried', s.queried) order by s.round, s.tbl, s.board), '[]')
+    'scores', (select coalesce(jsonb_agg(jsonb_build_object('round', s.round, 'table', s.tbl, 'board', s.board, 'ns', s.ns, 'ew', s.ew, 'result', s.result, 'by', s.by_pair, 'agreed', s.agreed, 'queried', s.queried, 'calls', s.calls) order by s.round, s.tbl, s.board), '[]')
       from rooms.score s where s.room = r and (me = 0 or me in (s.ns, s.ew) or x.round > x.last)),
     'tables', (select coalesce(jsonb_agg(jsonb_build_object('table', g.tbl, 'done', g.done, 'of', g.n) order by g.tbl), '[]') from (
       select g.tbl, count(*) n, count(*) filter (where s.agreed) done from rooms.games(x.plan) g left join rooms.score s on s.room = r and s.round = g.round and s.tbl = g.tbl and s.board = g.board where g.round = x.round group by g.tbl) g),
     'hands', (select coalesce(jsonb_object_agg(h.board, h.hand), '{}') from rooms.hand h where h.room = r and (x.round > x.last or h.board in (
       select g.board from rooms.games(x.plan) g where g.round < x.round and me in (g.ns, g.ew)))),
-    'dealt', (select count(*) from rooms.hand h where h.room = r), 'members', exists (select from rooms.member m where m.room = r))
+    'bids', x.bids, 'dealt', (select count(*) from rooms.hand h where h.room = r), 'members', exists (select from rooms.member m where m.room = r))
     || case when me = 0 then jsonb_build_object('hostpin', x.pin) else '{}' end
   from rooms.room x where x.id = r
 $$;
@@ -178,16 +200,17 @@ begin
   return rooms.show(w.room, w.pair);
 end $$;
 
--- Either pair at the table may enter a score, and entering it again cancels the agreement
-create function public.room_score(p_token text, p_round int, p_board int, p_result jsonb) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+-- Either pair at the table may enter a score, and entering it again cancels the agreement. Changing only the auction doesn't: pairs agree to scores.
+create function public.room_score(p_token text, p_round int, p_board int, p_result jsonb, p_calls text default '') returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare w record; x rooms.room; g record;
 begin
   select * into w from rooms.who(p_token); if w.room is null then return '{"error": "GONE"}'; end if;
   select * into x from rooms.room where id = w.room for update;
   if not rooms.valid(p_result) then return '{"error": "SCORE"}'; end if; if p_round is distinct from x.round or w.pair = 0 then return '{"error": "LATE"}'; end if;
   select * into g from rooms.games(x.plan) y where y.round = x.round and y.board = p_board and w.pair in (y.ns, y.ew); if g.board is null then return '{"error": "BOARD"}'; end if;
-  insert into rooms.score (room, round, tbl, board, ns, ew, result, by_pair) values (x.id, x.round, g.tbl, g.board, g.ns, g.ew, p_result, w.pair)
-    on conflict (room, round, tbl, board) do update set result = excluded.result, by_pair = excluded.by_pair, agreed = false, queried = false;
+  insert into rooms.score as o (room, round, tbl, board, ns, ew, result, by_pair, calls) values (x.id, x.round, g.tbl, g.board, g.ns, g.ew, p_result, w.pair, case when x.bids then rooms.auction(p_calls, g.board, p_result) else '' end)
+    on conflict (room, round, tbl, board) do update set result = excluded.result, calls = excluded.calls, queried = false, agreed = o.agreed and o.result = excluded.result,
+      by_pair = case when o.agreed and o.result = excluded.result then o.by_pair else excluded.by_pair end;
   perform rooms.bump(x.id); return '{"ok": true}';
 end $$;
 
@@ -213,7 +236,7 @@ begin
   update rooms.pair set a = rooms.tidy(p_a), b = rooms.tidy(p_b) where room = w.room and pair = p_pair; perform rooms.bump(w.room); return '{"ok": true}';
 end $$;
 
--- Host only. start; next: end the round now, even with scores missing; free: take a pair off its phones; score: set or clear any score; hands: add or replace; members: add or replace the list; close: delete the room.
+-- Host only. start; next: end the round now, even with scores missing; free: take a pair off its phones; score: set or clear any score; hands: add or replace; members: add or replace the list; bids: ask for the auction or stop; close: delete the room.
 create function public.room_host(p_token text, p_do text, p_data jsonb default '{}') returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare w record; x rooms.room; g record;
 begin
@@ -232,9 +255,10 @@ begin
     select * into g from rooms.games(x.plan) y where y.round = (p_data->>'round')::int and y.tbl = (p_data->>'table')::int and y.board = (p_data->>'board')::int; if g.board is null or g.round > x.round then return '{"error": "BOARD"}'; end if;
     if p_data->'result' is null or jsonb_typeof(p_data->'result') = 'null' then delete from rooms.score where room = x.id and round = g.round and tbl = g.tbl and board = g.board;
     elsif not rooms.valid(p_data->'result') then return '{"error": "SCORE"}';
-    else insert into rooms.score (room, round, tbl, board, ns, ew, result, by_pair, agreed) values (x.id, g.round, g.tbl, g.board, g.ns, g.ew, p_data->'result', 0, true)
-      on conflict (room, round, tbl, board) do update set result = excluded.result, by_pair = 0, agreed = true, queried = false; end if;
+    else insert into rooms.score (room, round, tbl, board, ns, ew, result, by_pair, agreed, calls) values (x.id, g.round, g.tbl, g.board, g.ns, g.ew, p_data->'result', 0, true, rooms.auction(p_data->>'calls', g.board, p_data->'result'))
+      on conflict (room, round, tbl, board) do update set result = excluded.result, by_pair = 0, agreed = true, queried = false, calls = excluded.calls; end if;
     perform rooms.settle(x.id); return '{"ok": true}';
+  elsif p_do = 'bids' then update rooms.room set bids = coalesce((p_data->>'on')::boolean, false) where id = x.id;
   elsif p_do = 'close' then delete from rooms.room where id = x.id; return '{"ok": true}';
   else return '{"error": "WHAT"}'; end if;
   perform rooms.bump(x.id); return '{"ok": true}';

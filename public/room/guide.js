@@ -7,6 +7,7 @@ const Guide = {
       'Press **Set up phone scoring**. Name the session and, for pairs, choose how to score it. Matchpoints is the usual choice.',
       'If your boards were dealt from a PBN file, add it. Players can then see each round’s hands. Without it, they see only the scores.',
       'If your club has a member list in Google Sheets, link it. Players can then join with their member numbers.',
+      'Want the bidding as well? Tick **Players enter the auction**. It takes a few more taps after each board, and players can skip it.',
       'Press **Open the room**, and write down your host PIN.'] },
     { h: 'When players arrive', steps: [
       'Give each pair a number. In teams, tell each pair which half of which team they are.',
@@ -18,6 +19,7 @@ const Guide = {
       'A round ends by itself once every score is in and agreed. The hands then open, and the phones show the next table.',
       'If a table has finished but its bar isn’t full, a score is missing or hasn’t been agreed. Ask them to check their phones.',
       'To fix a score, open **All scores** and press the board. You can do this at any time, even after the round.',
+      'To start or stop asking for the auction, tick or untick **Players enter the auction** under Room.',
       'If you’re playing too, **All scores** could give away boards you haven’t played.',
       'Out of time? Press **End this round now**. Boards without a score are left out of the results.'] },
     { h: 'At the end', list: [
@@ -39,14 +41,15 @@ const Guide = {
     { h: 'Each round', steps: [
       'Go to the table on your phone. Check your direction, N-S or E-W, and your boards.',
       'After each board, N-S presses it and enters the score: the contract, who played it, and how many tricks that side made. 4♠ just made is 10 tricks.',
+      'If it asks for the auction, tap in every call, starting with the dealer. It works out the contract for you. Can’t remember it? Press **Skip the auction**.',
       'E-W checks the score on their own phone, then presses **Agree** or **Wrong**. If it’s wrong, N-S fixes it.',
       'When you’ve finished, wait for the other tables. Your phone changes by itself when the next round starts.'] },
     { h: 'After each round', list: [
-      'You can see the hands you’ve just played, if the host added them, and your scores.',
+      'You can see the hands you’ve just played, if the host added them, and your scores. If you entered the auction, it’s there too.',
       'Other tables may not have played those boards yet, so keep your voice down when you talk about them.',
       'The full results appear at the end.'] },
     { h: 'If something goes wrong', ask: [
-      ['Everyone passed, or you ran out of time', 'In the score box, choose **Passed out** or **Not played**.'],
+      ['Everyone passed, or you ran out of time', 'In the score box, choose **Passed out** or **Not played**. If it asks for the auction, press **Skip the auction** first.'],
       ['Your opponents have no phone', 'Enter the score, show it to them, then press **Agree** for them.'],
       ['You spotted a mistake after the round ended', 'Ask the host to change it.'],
       ['You closed the page', 'Go back to tools.xmmbridge.club/room on the same phone. Your session is under **Your rooms**.'],

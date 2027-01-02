@@ -60,6 +60,19 @@ e = dict(round=1, table=2, board=g1[1]['boards'][0]); assert call('host', p_toke
 err(call('host', p_token=host, p_do='score', p_data={'round': 4, 'table': 1, 'board': P['rounds'][3]['games'][0]['boards'][0], 'result': NT()}), 'BOARD'); err(call('host', p_token=host, p_do='score', p_data={**e, 'result': {'level': 9}}), 'SCORE')
 err(call('host', p_token=host, p_do='next', p_data={'round': 1}), 'LATE'); assert call('host', p_token=host, p_do='next', p_data={'round': 2}) == {'ok': True}; assert call('state', p_token=t[3])['round'] == 3
 call('host', p_token=host, p_do='free', p_data={'pair': 2}); err(call('state', p_token=t[2]), 'GONE'); t[2] = call('join', p_code=code, p_pair=2)['token']
+# auctions: kept only if the host asks for them, and only if they lead to the score. They never stop a score or undo an agreement.
+g3 = P['rounds'][2]['games']; gm = next(g for g in g3 if 3 in (g['ns'], g['ew'])); B = gm['boards'][0]; us, them = 3, gm['ew'] if gm['ns'] == 3 else gm['ns']; D = 'NESW'[(B - 1) % 4]; BID = '1N P 3N P P P'
+mine = lambda who=3, rnd=3, brd=None: next(x for x in call('state', p_token=t[who] if who else host)['scores'] if x['round'] == rnd and x['board'] == (brd or B)); put = lambda c, res=None, who=3: call('score', p_token=t[who], p_round=3, p_board=B, p_result=res or NT(by=D), p_calls=c)
+assert call('state', p_token=t[3])['bids'] is False and put(BID) == {'ok': True} and mine()['calls'] == ''
+err(call('host', p_token=t[3], p_do='bids', p_data={'on': True}), 'HOST'); assert call('host', p_token=host, p_do='bids', p_data={'on': True}) == {'ok': True} and call('state', p_token=t[3])['bids'] is True
+assert put(BID) == {'ok': True} and mine()['calls'] == BID
+for bad in ['1N P 3N P P', '1N P 3N P P P P', '3N P 1N P P P', '1N P X 3N P P P', '1N P 3N X P P P', 'P 1N P 3N P P P', '<b>', 'P P P P', '1N  P 3N P P P', 'x' * 2000, None]: assert put(bad) == {'ok': True} and mine()['calls'] == '', bad
+if them != 5:
+    put(BID); call('agree', p_token=t[them], p_round=3, p_board=B, p_result=NT(by=D), p_yes=True); put('1N P 2C P 2D P 3N P P P', who=them); x = mine(); assert x['agreed'] and x['by'] == 3 and x['calls'].startswith('1N P 2C'), 'a new auction leaves the agreement alone'
+    put(BID, NT(by=D, t=10)); assert not mine()['agreed'] and mine()['calls'] == BID; put('P P P P', {'pass': True}); assert mine()['calls'] == 'P P P P'; put(BID)
+other = next(p for p in t if p not in (us, them)); assert all('calls' not in json.dumps(x) for x in call('state', p_token=t[other])['scores'] if x['board'] == B and x['round'] == 3)
+e = dict(round=1, table=2, board=g1[1]['boards'][0]); d1 = 'NESW'[(e['board'] - 1) % 4]; assert call('host', p_token=host, p_do='score', p_data={**e, 'result': NT(by=d1), 'calls': BID}) == {'ok': True} and mine(0, 1, e['board'])['calls'] == BID
+call('host', p_token=host, p_do='score', p_data={**e, 'result': {'pass': True}}); assert mine(0, 1, e['board'])['calls'] == ''
 # to the end: then the code alone shows everything, and nobody can change it but the host
 for r in (3, 4, 5): play(r)
 s = call('state', p_token=t[3]); assert s['round'] == 6 and len(s['hands']) == 20 and {x['round'] for x in s['scores']} == {1, 3, 4, 5}; w = call('look', p_code=code); assert w['done'] and w['state']['me'] is None and len(w['state']['hands']) == 20 and 'pin' not in json.dumps(w)
