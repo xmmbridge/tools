@@ -19,6 +19,12 @@ err(call('join', p_code=code, p_pair=1), 'TAKEN'); err(call('join', p_code=code,
 for _ in range(10): call('join', p_code=code, p_pair=2, p_pin='x')
 pin2 = [x for x in call('state', p_token=host)['pairs'] if x['pair'] == 2][0]['pin']; err(call('join', p_code=code, p_pair=2, p_pin=pin2), 'BLOCKED')   # guessing stops even the right PIN, until the host frees the pair
 assert [('pin' in x) for x in call('state', p_token=t[1])['pairs']] == [True] + [False] * 5
+# member numbers: one name at a time, only the host sets the list, and not without limit
+assert not look['members']; err(call('member', p_code=code, p_number=7), 'CODE'); err(call('host', p_token=t[3], p_do='members', p_data={'7': 'x'}), 'HOST'); err(call('host', p_token=host, p_do='members', p_data=[1]), 'BIG')
+assert call('host', p_token=host, p_do='members', p_data={'7': 'Ann  Tan', '8': 'Bob Lim'}) == {'ok': True}; x = call('look', p_code=code); assert x['members'] and 'Tan' not in json.dumps(x)
+assert call('member', p_code=code.lower(), p_number=7) == {'name': 'Ann Tan'}; err(call('member', p_code=code, p_number=9), 'MEMBER'); x = call('state', p_token=host); assert x['members'] and 'Lim' not in json.dumps(x)
+for _ in range(298): call('member', p_code=code, p_number=1)
+err(call('member', p_code=code, p_number=7), 'LOOKS'); call('host', p_token=host, p_do='members', p_data={'7': 'Ann Tan'}); err(call('member', p_code=code, p_number=7), 'LOOKS')
 # nothing before the start
 g1 = P['rounds'][0]['games']; err(call('score', p_token=t[3], p_round=1, p_board=1, p_result=NT()), 'LATE'); err(call('host', p_token=t[3], p_do='start'), 'HOST'); err(call('state', p_token='guess'), 'GONE')
 call('host', p_token=host, p_do='start'); s = call('state', p_token=t[3]); assert s['round'] == 1 and s['hands'] == {} and s['dealt'] == 20
@@ -52,11 +58,12 @@ call('host', p_token=host, p_do='free', p_data={'pair': 2}); err(call('state', p
 for r in (3, 4, 5): play(r)
 s = call('state', p_token=t[3]); assert s['round'] == 6 and len(s['hands']) == 20 and {x['round'] for x in s['scores']} == {1, 3, 4, 5}; w = call('look', p_code=code); assert w['done'] and w['state']['me'] is None and len(w['state']['hands']) == 20 and 'pin' not in json.dumps(w)
 err(call('score', p_token=t[3], p_round=5, p_board=17, p_result=NT()), 'LATE'); err(call('names', p_token=t[3], p_pair=1, p_a='x', p_b='y'), 'OTHER'); call('names', p_token=host, p_pair=1, p_a='x' * 99, p_b='y'); assert len(call('look', p_code=code)['pairs'][0]['a']) == 40
+err(call('member', p_code=code, p_number=7), 'CODE')   # closed once the session is over
 # plans that make no sense
 def broken(f): q = json.loads(json.dumps(P)); f(q); err(call('create', p_title='', p_mode='mp', p_held='2027-01-02', p_plan=q), 'PLAN')
 for f in [lambda q: q['rounds'].clear(), lambda q: q.update(pairs=3), lambda q: q['rounds'][0]['games'][0].update(ew=99), lambda q: q['rounds'][0]['games'][0].update(ew=1), lambda q: q['rounds'][1]['games'][0].update(boards=q['rounds'][0]['games'][0]['boards']), lambda q: q['rounds'][0].update(round=7), lambda q: q.pop('rounds'), lambda q: q['rounds'][0]['games'][0].update(boards=['x'])]: broken(f)
 # the tables themselves are out of reach
-for q in ['select * from rooms.room', 'select * from rooms.hand', "select rooms.show(null, 0)", "select rooms.who('x')"]:
+for q in ['select * from rooms.room', 'select * from rooms.hand', 'select * from rooms.member', "select rooms.show(null, 0)", "select rooms.who('x')"]:
     try:
         with db.cursor() as c: c.execute(q); raise SystemExit('REACHABLE: ' + q)
     except psycopg2.errors.InsufficientPrivilege: pass

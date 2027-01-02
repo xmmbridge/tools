@@ -25,6 +25,9 @@ create table rooms.score (
   result jsonb not null, by_pair int not null, agreed boolean not null default false, queried boolean not null default false, primary key (room, round, tbl, board)
 );
 create table rooms.hand (room uuid not null references rooms.room on delete cascade, board int not null, hand jsonb not null, primary key (room, board));
+-- The host's member list, {"number": "name"}, so players can join with a member number. Nothing else about members is kept, and it goes when the room does.
+create table rooms.member (room uuid primary key references rooms.room on delete cascade, list jsonb not null, looks int not null default 0);
+alter table rooms.member enable row level security;
 alter table rooms.room enable row level security; alter table rooms.pair enable row level security; alter table rooms.phone enable row level security; alter table rooms.score enable row level security; alter table rooms.hand enable row level security;
 
 create function rooms.hash(t text) returns text language sql immutable set search_path = '' as $$ select encode(sha256(convert_to(coalesce(t, ''), 'UTF8')), 'hex') $$;
@@ -102,9 +105,19 @@ create function public.room_look(p_code text) returns jsonb language plpgsql sta
 declare x rooms.room;
 begin
   select * into x from rooms.room where code = upper(trim(p_code)) and made > now() - interval '3 days'; if x.id is null then return '{"error": "CODE"}'; end if;
-  return jsonb_build_object('code', x.code, 'title', x.title, 'type', x.plan->>'type', 'done', x.round > x.last,
+  return jsonb_build_object('code', x.code, 'title', x.title, 'type', x.plan->>'type', 'done', x.round > x.last, 'members', exists (select from rooms.member m where m.room = x.id),
     'pairs', (select jsonb_agg(jsonb_build_object('pair', p.pair, 'a', p.a, 'b', p.b, 'on', p.pin is not null) order by p.pair) from rooms.pair p where p.room = x.id))
     || case when x.round > x.last then jsonb_build_object('state', rooms.show(x.id, null)) else '{}' end;
+end $$;
+
+-- The name for one member number. Limited, so a room code can't be used to read out the whole list.
+create function public.room_member(p_code text, p_number int) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare m rooms.member; n text;
+begin
+  select y.* into m from rooms.member y join rooms.room x on x.id = y.room where x.code = upper(trim(p_code)) and x.made > now() - interval '3 days' and x.round <= x.last for update of y;
+  if m.room is null then return '{"error": "CODE"}'; end if; if m.looks >= 300 then return '{"error": "LOOKS"}'; end if;
+  update rooms.member set looks = looks + 1 where room = m.room; n := rooms.tidy(m.list->>p_number::text);
+  return case when n = '' then '{"error": "MEMBER"}'::jsonb else jsonb_build_object('name', n) end;
 end $$;
 
 -- The first phone for a pair gets a PIN. Another phone needs that PIN, so nobody can join as a pair that has already seen the hands.
@@ -139,7 +152,7 @@ create function rooms.show(r uuid, me int) returns jsonb language sql stable set
       select g.tbl, count(*) n, count(*) filter (where s.agreed) done from rooms.games(x.plan) g left join rooms.score s on s.room = r and s.round = g.round and s.tbl = g.tbl and s.board = g.board where g.round = x.round group by g.tbl) g),
     'hands', (select coalesce(jsonb_object_agg(h.board, h.hand), '{}') from rooms.hand h where h.room = r and (x.round > x.last or h.board in (
       select g.board from rooms.games(x.plan) g where g.round < x.round and me in (g.ns, g.ew)))),
-    'dealt', (select count(*) from rooms.hand h where h.room = r))
+    'dealt', (select count(*) from rooms.hand h where h.room = r), 'members', exists (select from rooms.member m where m.room = r))
   from rooms.room x where x.id = r
 $$;
 
@@ -186,7 +199,7 @@ begin
   update rooms.pair set a = rooms.tidy(p_a), b = rooms.tidy(p_b) where room = w.room and pair = p_pair; perform rooms.bump(w.room); return '{"ok": true}';
 end $$;
 
--- Host only. start; next: end the round now, even with scores missing; free: take a pair off its phones; score: set or clear any score; hands: add or replace; close: delete the room.
+-- Host only. start; next: end the round now, even with scores missing; free: take a pair off its phones; score: set or clear any score; hands: add or replace; members: add or replace the list; close: delete the room.
 create function public.room_host(p_token text, p_do text, p_data jsonb default '{}') returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare w record; x rooms.room; g record;
 begin
@@ -198,6 +211,9 @@ begin
   elsif p_do = 'hands' then
     if pg_column_size(p_data) > 200000 then return '{"error": "BIG"}'; end if; delete from rooms.hand where room = x.id;
     insert into rooms.hand (room, board, hand) select x.id, k::int, v from jsonb_each(p_data) y(k, v) where k ~ '^[0-9]{1,3}$' and k::int in (select z.board from rooms.games(x.plan) z);
+  elsif p_do = 'members' then
+    if jsonb_typeof(p_data) is distinct from 'object' or pg_column_size(p_data) > 800000 then return '{"error": "BIG"}'; end if;
+    insert into rooms.member (room, list) values (x.id, p_data) on conflict (room) do update set list = excluded.list;
   elsif p_do = 'score' then
     select * into g from rooms.games(x.plan) y where y.round = (p_data->>'round')::int and y.tbl = (p_data->>'table')::int and y.board = (p_data->>'board')::int; if g.board is null or g.round > x.round then return '{"error": "BOARD"}'; end if;
     if p_data->'result' is null or jsonb_typeof(p_data->'result') = 'null' then delete from rooms.score where room = x.id and round = g.round and tbl = g.tbl and board = g.board;
@@ -212,5 +228,5 @@ exception when invalid_text_representation or numeric_value_out_of_range then re
 end $$;
 
 revoke all on all functions in schema rooms from public;
-revoke all on function public.room_create, public.room_look, public.room_join, public.room_state, public.room_score, public.room_agree, public.room_names, public.room_host from public;
-grant execute on function public.room_create, public.room_look, public.room_join, public.room_state, public.room_score, public.room_agree, public.room_names, public.room_host to anon;
+revoke all on function public.room_create, public.room_look, public.room_member, public.room_join, public.room_state, public.room_score, public.room_agree, public.room_names, public.room_host from public;
+grant execute on function public.room_create, public.room_look, public.room_member, public.room_join, public.room_state, public.room_score, public.room_agree, public.room_names, public.room_host to anon;

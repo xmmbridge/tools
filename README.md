@@ -137,6 +137,7 @@ Players join with a code and use their phones as score sheets. A host opens a ro
 - Phones belong to pairs, because the players at a table change every round.
 - `database/rooms.sql` is the whole database: its tables, and the `room_` functions that are the only way in. It decides who may see what. A pair gets the hands of a round only after every table has finished it, so never send hands to a phone and hide them there.
 - To change the database, load the file into a local Postgres, run `database/test_rooms.py`, then apply the change to the Supabase project `xmmbridge-tools`. `rooms-daily.sql` is the nightly clean-up there.
+- A host can link the member list (a Google Sheet, shared with the scorer through the browser). Numbers and names go to the room, and a phone can look up one name at a time. Never put the sheet's link or any member in this repo.
 - The key in `link.js` is meant to be public. Never put a secret key in this repo.
 - `rules.js` works out the standings and the results site's format. Check it with `node tests/room.js`.
 - Rooms are deleted after 3 days. Results to keep go to the results site, through the same upload box as the scorer.
