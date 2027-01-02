@@ -14,6 +14,8 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/timer/` | Teammatch timer |
 | `public/dealer/` | Hand dealer |
 | `public/scorer/` | Scorer |
+| `public/movements/` | Movement planner |
+| `public/room/` | Phone scoring |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -117,6 +119,30 @@ Scores one to four tables for one round, with Bridgemate or by hand, and hands t
 - Upload shows the results site's `/scorer-upload` page (repo `bridge-results`) in a box, which asks for its own password and saves the games. Each one also carries `metadata.Session`, our own record of every table's scores, and `metadata.ScorerId`, so uploading again updates the same game. No keys are kept here.
 
 Never commit a member list, or a real session or `.bws` file, because they hold members' names.
+
+## Movement engine
+
+`public/shared/movement.js` works out who sits where, against whom and with which boards, for 2 to 4 tables of pairs or teams. The movement planner (`public/movements/`) is the first page to use it, and only asks, explains and prints. Everything that needs movements should use it, and none should work out its own.
+
+- `plan` makes a movement, `check` tests one from scratch, `options` lists those that fit the time, and `guide` and `atTable` give one pair's or one table's rounds.
+- It knows only pair and table numbers. Names and scores belong to whatever uses it.
+- To add a size, add an entry to `everyone`, `mitchell` or `teams`, and its number to `sizes` in `tests/movement.js`.
+
+Check it with `node tests/movement.js`.
+
+## Phone scoring
+
+Players join with a code and use their phones as score sheets. A host opens a room from the movement planner.
+
+- Phones belong to pairs, because the players at a table change every round.
+- `database/rooms.sql` is the whole database: its tables, and the `room_` functions that are the only way in. It decides who may see what. A pair gets the hands of a round only after every table has finished it, so never send hands to a phone and hide them there.
+- To change the database, load the file into a local Postgres, run `database/test_rooms.py`, then apply the change to the Supabase project `xmmbridge-tools`. `rooms-daily.sql` is the nightly clean-up there.
+- A 6-digit host PIN, shown when the room opens, lets the host carry on from another device. The first device keeps working.
+- A host can link the member list (a Google Sheet, shared with the scorer through the browser). Numbers and names go to the room, and a phone can look up one name at a time. Never put the sheet's link or any member in this repo.
+- The key in `link.js` is meant to be public. Never put a secret key in this repo.
+- `rules.js` works out the standings and the results site's format. Check it with `node tests/room.js`.
+- Rooms are deleted after 3 days. Results to keep go to the results site, through the same upload box as the scorer.
+- `qrcode.js` is qrcode-generator 2.0.4 by Kazuhiko Arase, under the MIT licence.
 
 ## Run it locally
 

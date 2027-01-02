@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Movement planner | xmmbridge tools</title>
+<meta name="description" content="Plan a bridge session for 4 to 8 pairs or 2 to 4 teams, and print the table cards, pair cards and score sheets.">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+:root{--bg:#1c4631;--deep:#123324;--ink:#f5f3ea;--soft:#c3d3c4;--go:#ffd34d;--line:#3b6a50;--cink:#16211b;--cs:#4b5a50}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 Archivo,system-ui,sans-serif}
+.in{max-width:1240px;margin:auto;padding-inline:16px}header{background:var(--deep);padding:8px 0 16px}a{color:var(--ink)}#home{min-height:44px;display:inline-flex;align-items:center}
+h1{font-size:clamp(28px,4vw,36px);line-height:1.05;font-weight:800;margin:0 0 6px}h2{font-size:20px;line-height:1.2;font-weight:800;margin:0}p{margin:0}.soft{color:var(--soft)}
+button,input,select{font:inherit}button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--line);color:var(--ink);font-weight:600;cursor:pointer}.go{background:var(--go);color:#221b00}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}input,select{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--deep);color:var(--ink);font-size:16px}
+label{display:grid;gap:3px;font-size:14px;color:var(--soft)}fieldset{border:0;margin:0;padding:0}legend{font-size:14px;color:var(--soft);padding:0 0 4px}
+main{padding-block:22px 56px;display:grid;gap:32px}section+section{border-top:1px solid var(--line);padding-top:22px}.stack{display:grid;gap:14px;align-content:start}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg label{display:block}.seg input,.kind input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.seg span{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:4px 14px;border-radius:8px;background:var(--deep);color:var(--ink);font-size:16px;font-weight:600}.seg input:checked+span{background:var(--go);color:#221b00}.seg input:focus-visible+span,.kind input:focus-visible+span{outline:3px solid var(--go);outline-offset:2px}
+.kind{display:grid;gap:8px}.kind label{display:block}.kind span{display:block;padding:10px 14px;border-radius:8px;background:var(--deep);color:var(--soft);font-size:15px;line-height:1.35;cursor:pointer;border:2px solid transparent}.kind b{display:block;font-size:16px;color:var(--ink)}.kind input:checked+span{border-color:var(--go)}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}summary::before{content:"+";width:22px;font-weight:800;color:var(--go)}details[open]>summary::before{content:"−"}#names{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+#sum{font-size:19px;font-weight:600;line-height:1.35}#sum small{display:block;font-size:15px;font-weight:400;color:var(--soft);margin-top:4px}#sum .warn{color:var(--go)}
+#views{display:flex;flex-wrap:wrap;gap:6px}#views button{background:var(--deep)}#views [aria-pressed=true]{background:var(--ink);color:var(--cink)}
+.chk{display:flex;flex-wrap:wrap;gap:4px 20px}.chk label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px;color:var(--ink);cursor:pointer}.chk input{width:20px;height:20px;min-height:0;accent-color:var(--go)}
+.nw{white-space:nowrap}
+/* the sheets: white cards on screen, pages on paper */
+.sheet{color:var(--cink);color-scheme:light}.card{background:#fff;border-radius:10px;padding:16px;overflow-x:auto}.card h3{font-size:22px;font-weight:800;line-height:1.2;margin:0}.card h3 small{display:block;font-size:15px;font-weight:400;color:var(--cs)}.cards{display:grid;gap:14px}
+.sheet table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}.sheet th{font-size:13px;font-weight:600;color:var(--cs);text-align:left;padding:6px 8px 6px 0;vertical-align:bottom}.sheet td{border-top:1px solid #d5ddd3;padding:8px 8px 8px 0;vertical-align:top;line-height:1.3}.sheet td:last-child,.sheet th:last-child{padding-right:0}.sheet td:first-child{font-weight:800}.big{font-weight:800;font-size:18px;white-space:nowrap}.sub{display:block;font-size:14px;color:var(--cs)}
+.how{margin:14px 0 0;padding-left:20px;display:grid;gap:5px;font-size:15px;line-height:1.4}.who{columns:2;margin:14px 0 0;padding:0;list-style:none;font-size:15px}.who b{font-weight:800}
+#sheets .sheet{display:none}#sheets[data-v=plan] .plan,#sheets[data-v=tables] .tables,#sheets[data-v=pairs] .pairs{display:grid}
+@media(min-width:900px){main{grid-template-columns:minmax(320px,390px) 1fr;gap:44px}.pairs{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.card{padding:12px}.big{font-size:16px}.plan td,.plan th{padding-right:4px}.sub{font-size:13px}.who{columns:1}.w{display:none}}
+@media print,(min-width:561px){.tables table{table-layout:fixed}.tables th:nth-child(1){width:9%}.tables th:nth-child(2),.tables th:nth-child(3){width:21%}.tables th:nth-child(4){width:22%}}
+@page{size:A4;margin:12mm}
+@media print{
+body{background:#fff;color:#000;font-size:11pt}header,#left,.noprint{display:none!important}main,.in{display:block;max-width:none;padding:0;margin:0}#right{border:0;padding:0}
+#sheets .sheet{display:none}#sheets .sheet.on{display:block}.sheet.on+.sheet.on,.sheet.on~.sheet.on{break-before:page}.card{border-radius:0;padding:0;overflow:visible;break-inside:avoid}.sheet{color:#000}.sheet th,.card h3 small,.sub{color:#333}.sheet td{border-top:1px solid #888}
+.tables .card{border:1px solid #888;padding:6mm;margin-bottom:8mm}.tables .card h3{font-size:22pt}#sheets .sheet.pairs.on{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.pairs .card{border:1px dashed #888;padding:5mm}.pairs td,.pairs th{font-size:10.5pt;padding-block:1.4mm}
+.score .card{break-before:page;break-inside:auto}.score .card:first-child{break-before:auto}.score td{border:1px solid #888;padding:0 2mm;height:7.4mm;vertical-align:middle}.score th{border:1px solid #888;padding:1mm 2mm;font-size:9pt}.score td:last-child,.score th:last-child{padding-right:2mm}.score tr.nr td{border-top-width:2px;border-top-color:#000}thead{display:table-header-group}tr{break-inside:avoid}}
+</style></head><body>
+<header><div class="in"><a id="home" href="/">← All tools</a><h1>Movement planner</h1><p class="soft">Host your own bridge session. See who plays whom, then print everything you need.</p></div></header>
+<main class="in">
+<div id="left" class="stack" style="gap:22px">
+<section class="stack"><h2>Who’s playing</h2>
+<fieldset><legend>Type</legend><div class="seg" id="type"></div></fieldset>
+<fieldset><legend id="nl"></legend><div class="seg" id="n"></div></fieldset>
+<details id="nd"><summary>Add names (optional)</summary><div id="names"></div></details></section>
+<section class="stack"><h2>Time and boards</h2>
+<div class="f2"><label>Time you have<select id="time"></select></label><label>Minutes per board<select id="per"></select></label></div>
+<fieldset><legend>Boards</legend><div class="seg" id="copies"></div></fieldset><p id="cn" class="soft" style="font-size:15px"></p></section>
+<section class="stack"><h2>Movement</h2><div class="kind" id="kind"></div>
+<div class="f2"><label>Rounds<select id="rounds"></select></label><label>Boards a round<select id="boards"></select></label></div></section></div>
+<section id="right" class="stack" style="border:0;padding:0">
+<h2 class="noprint">Your session</h2><p id="sum" class="noprint" role="status"></p>
+<div class="noprint" id="views" role="group" aria-label="Show"></div>
+<div id="sheets" data-v="plan"></div>
+<section class="stack noprint"><h2>Play it online</h2><p class="soft">Everyone joins on their phones with a room code. They see where to sit, enter scores, and look at the hands after each round.</p><div class="row"><button id="room" class="go">Set up phone scoring</button></div></section>
+<section class="stack noprint"><h2>Print</h2><div class="chk" id="pr"></div><div class="row"><button id="print">Print</button><button id="link">Copy link</button></div><p id="lm" class="soft" role="status">The link opens this plan on any phone. Names aren’t included.</p></section></section></main>
+<script src="/shared/movement.js"></script><script src="app.js"></script>
+</body></html>
