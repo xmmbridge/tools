@@ -23,13 +23,13 @@ const Draw = (() => {
     const sym = {S: '♠', H: '♥', D: '♦', C: '♣', N: 'NT'}, con = Formats.contract(b) || b.contract, info = [], foot = [];
     if (o.info) { if (b.board) info.push('Board ' + b.board); if (b.dealer) info.push('Dealer ' + NAME[b.dealer]); if (b.vul) info.push(VUL[b.vul]); }
     if (o.contract && con) foot.push(`${con.level}${sym[con.strain]}${{X: ' doubled', XX: ' redoubled'}[con.dbl] || ''} by ${NAME[con.by]}`); if (o.contract && b.lead) foot.push(`${foot.length ? 'Lead' : 'Lead:'} ${sym[b.lead[0]]}${b.lead[1]}`);
-    const footT = foot.join('. '), cols = ['W', 'N', 'E', 'S'], calls = o.auction && b.calls.length ? b.calls : [], shift = Math.max(0, cols.indexOf(b.dealer)), aRows = calls.length ? Math.ceil((calls.length + shift) / 4) + 1 : 0, aw = px * 3.1;
+    const footT = foot.join('. '), cols = ['W', 'N', 'E', 'S'], calls = (o.auction || !o.show) && (b.calls.length || o.ask) ? [...b.calls, ...(o.ask && !Formats.state(b.calls).over ? ['?'] : [])] : [], shift = Math.max(0, cols.indexOf(b.dealer)), aRows = calls.length ? Math.ceil((calls.length + shift) / 4) + 1 : 0, aw = px * 3.1;
     // grid: side hands take a standard width, and grow only for a very long suit
     const std = px * 6.4, wW = side ? Math.max(std, two('W') ? handW('W') : 0) : 0, eW = side ? Math.max(two('E') ? std : 0, two('E') ? handW('E') : 0) : 0, mid = Math.max(px * 5.6, o.compass && side ? hh * .86 : 0, two('N') ? handW('N') : 0, two('S') ? handW('S') : 0), gp = px * 1.1;
     const comp = o.compass && side, infoTop = info.length && (!side || !two('N')), infoW = Math.max(0, ...info.map(t => width(t))), infoLine = info.join(' · ');
     const leftW = Math.max(wW, side && !infoTop ? infoW : 0), x1 = side ? leftW + gp : 0, x2 = x1 + mid + gp, W0 = Math.max(side ? x2 + eW : mid, calls.length ? aw * 4 : 0, richW(footT, 400), infoTop ? width(infoLine) : 0);
-    let y = infoTop ? lh * 1.25 : 0; const yN = y; if (two('N')) y += hh + px * .55; const yM = y; if (side) y += hh + px * .55; const yS = y; if (two('S')) y += hh + px * .55; y -= px * .55; const yF = y + px * .55; if (footT) y = yF + lh; const yA = y + px * .55; if (calls.length) y = yA + aRows * lh;
-    const W = W0 + pad * 2, H = y + pad * 2; cv.width = Math.ceil(W * scale); cv.height = Math.ceil(H * scale); g.scale(scale, scale); if (o.paper === 'white') { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); } g.translate(pad, pad); g.textBaseline = 'alphabetic';
+    let y = infoTop ? lh * 1.25 : 0; const yN = y; if (two('N')) y += hh + px * .55; const yM = y; if (side) y += hh + px * .55; const yS = y; if (two('S')) y += hh + px * .55; y = Math.max(y - px * .55, 0); const yF = y ? y + px * .55 : 0; if (footT) y = yF + lh; const yA = y ? y + px * (show.length ? 1.5 : .55) : 0; if (calls.length) y = yA + aRows * lh;
+    const W = W0 + pad * 2, H = Math.max(y, lh) + pad * 2; cv.width = Math.ceil(W * scale); cv.height = Math.ceil(H * scale); g.scale(scale, scale); if (o.paper === 'white') { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); } g.translate(pad, pad); g.textBaseline = 'alphabetic';
     const base = lh * .78, suit = (s, x, yy, k = 1, c) => { const z = px * .74 * k; g.save(); g.translate(x, yy - z * .93); g.scale(z / 100, z / 100); g.fillStyle = c || color(s); g.fill(new Path2D(SYM[s])); g.restore(); };
     const text = (t, x, yy, w = 400, k = 1, c = ink) => { for (const p of rich(t)) { if (p.s) { suit(p.s, x, yy, k); x += px * k * .84; } else { set(w, k); g.fillStyle = c; g.fillText(p, x, yy); x += width(p, w, k); } } return x; };
     const hand = (s, x, yy) => { if (lab) { text(label(s), x, yy + base, 700, .86); yy += lh * .92; } b.hands[s].forEach((t, i) => { suit('SHDC'[i], x, yy + base); let u = x + gapS; set(wt); g.fillStyle = ink; for (const c of t || '–') { const q = c === 'X' ? 'x' : c; g.fillText(q, u, yy + base); u += width(q, wt) + gapC; } yy += lh; }); };
@@ -40,7 +40,7 @@ const Draw = (() => {
       for (const [s, dx, dy] of [['N', 0, -1], ['S', 0, 1], ['W', -1, 0], ['E', 1, 0]]) { const u = cx + dx * r * .66, v = cy + dy * r * .66, q = px * .6, vu = b.vul === 'Both' || b.vul.includes(s) && b.vul !== 'None'; if (vu) { g.fillStyle = '#c8102e'; g.beginPath(); g.roundRect(u - q, v - q, q * 2, q * 2, px * .22); g.fill(); } set(700, .9); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(s, u, v + px * .3); if (b.dealer === s) { g.fillRect(u - px * .3, v + px * .38, px * .6, px * .08); } g.textAlign = 'left'; }
     }
     if (footT) text(footT, 0, yF + base);
-    if (calls.length) { g.strokeStyle = ink; g.globalAlpha = .35; g.lineWidth = px * .06; g.beginPath(); g.moveTo(0, yA + lh); g.lineTo(aw * 4, yA + lh); g.stroke(); g.globalAlpha = 1; cols.forEach((s, i) => text(NAME[s], i * aw, yA + base, 700, .92)); calls.forEach((c, i) => { const k = i + shift, t = c === 'P' ? 'Pass' : c === 'X' ? 'Dbl' : c === 'XX' ? 'Rdbl' : c[0] + sym[c[1]]; text(t, (k % 4) * aw, yA + lh * (1 + (k >> 2)) + base + px * .1); }); }
+    if (calls.length) { const xA = side ? Math.max(0, Math.min(W0 - aw * 4, x1 + Math.min(mid, hh * .86) / 2 - aw * 2)) : 0; /* centred under the compass */ g.strokeStyle = ink; g.globalAlpha = .35; g.lineWidth = px * .06; g.beginPath(); g.moveTo(xA, yA + lh); g.lineTo(xA + aw * 4, yA + lh); g.stroke(); g.globalAlpha = 1; cols.forEach((s, i) => text(NAME[s], xA + i * aw, yA + base, 700, .92)); calls.forEach((c, i) => { const k = i + shift, t = c === 'P' ? 'Pass' : c === 'X' ? 'Dbl' : c === 'XX' ? 'Rdbl' : c === '?' ? c : c[0] + sym[c[1]]; text(t, xA + (k % 4) * aw, yA + lh * (1 + (k >> 2)) + base + px * .1); }); }
     return {canvas: cv, w: W, h: H};
   }
 
@@ -50,7 +50,7 @@ const Draw = (() => {
     let crc = -1; for (let i = 4; i < 17; i++) { crc ^= c[i]; for (let k = 0; k < 8; k++) crc = crc & 1 ? (crc >>> 1) ^ 0xEDB88320 : crc >>> 1; } v.setUint32(17, ~crc >>> 0); return new Blob([a.slice(0, 33), c, a.slice(33)], {type: 'image/png'});
   }
   // The style is remembered once and shared by every tool on the site
-  const KEY = 'diagram-style-2', OPTS = {size: 11, font: 'calibri', suits: 'two', paper: 'white', show: 'NESW', compass: true, info: true, label: false, points: false, contract: false, auction: false, bold: true, spaced: false};
+  const KEY = 'diagram-style-2', OPTS = {size: 11, font: 'calibri', suits: 'two', paper: 'white', show: 'NESW', compass: true, info: true, label: false, points: false, contract: false, auction: false, ask: false, bold: true, spaced: false};
   const readStyle = k => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } };
   function loadStyle() { const old = readStyle('diagram-style-1'); delete old.bold; return {...OPTS, ...old, ...readStyle(KEY)}; }
   function saveStyle(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
