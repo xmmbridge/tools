@@ -15,7 +15,7 @@ Small bridge tools for tools.xmmbridge.club. Plain HTML, CSS and JavaScript with
 | `public/dealer/` | Hand dealer |
 | `public/scorer/` | Scorer |
 | `public/movements/` | Movement planner |
-| `public/room/` | Online room |
+| `public/room/` | Phone scoring |
 | `public/shared/` | Logo, icon and fonts used across the site |
 | `netlify.toml` | Publish folder and security headers |
 
@@ -130,7 +130,7 @@ Never commit a member list, or a real session or `.bws` file, because they hold 
 
 Check it with `node tests/movement.js`.
 
-## Online room
+## Phone scoring
 
 Players join with a code and use their phones as score sheets. A host opens a room from the movement planner.
 
