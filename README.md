@@ -64,7 +64,7 @@ The lead stays with the hand that won the last trick. The side entry button move
 
 - Four suits a day, the same for everyone, changing at midnight in Singapore. Day 1 is 2 January 2027.
 - `days.js` lists 300 days and then starts again. Don't change a day that has been played. To add days, append lines. `scripts/daily-days.js` made the list; running it again changes every day.
-- After a wrong line, `why()` in `trainer/table.js` shows the layouts where only one of the two lines wins. `facts()` puts what they have in common into words. The layouts come from `G.rows` in `trainer/engine.js`.
+- After a wrong line, `why()` in `trainer/table.js` shows every layout either line wins, with the two lines side by side. `facts()` puts what they have in common into words. The layouts come from `G.rows` in `trainer/engine.js`.
 - `trainer/plan.js` turns the solver's plan for the whole suit into words, one step a trick.
 - `daily.js` works out dates, points, levels and streaks. Check it with `node tests/daily.js`.
 - Every card played is saved in the browser, so a half-played suit carries on after a reload. Nothing is sent anywhere. Changing `trainer/engine.js` can make an old result play back differently.
