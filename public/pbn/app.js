@@ -76,9 +76,7 @@ async function all() {
 document.querySelectorAll('.ddall').forEach(b => b.onclick = all);
 
 // ---- auction ----
-const auctionOf = () => { const a = P.auction(g()); return {calls: a.calls.map(c => c.c), tails: a.calls.map(c => c.tail.length + /[!=$]/.test(c.raw)), odd: a.odd}; }, rank = c => +c[0] * 5 + 'CDHSN'.indexOf(c[1]);
-function state(calls) { let hi = 0, who = -1, x = 0, p = 0, bid = false; calls.forEach((c, i) => { if (c === 'P') p++; else { p = 0; if (c === 'X') x = 1; else if (c === 'XX') x = 2; else { hi = rank(c); who = i; x = 0; bid = true; } } }); const n = calls.length, them = bid && (n - who) % 2 === 1; return {hi, over: bid ? p >= 3 : p >= 4, dbl: them && !x && bid, rdbl: bid && !them && x === 1}; }
-function legal(calls) { for (let i = 0; i < calls.length; i++) { const s = state(calls.slice(0, i)), c = calls[i]; if (s.over || (c === 'X' && !s.dbl) || (c === 'XX' && !s.rdbl) || (/^\d/.test(c) && rank(c) <= s.hi)) return `Call ${i + 1} in the auction isn't legal.`; } return ''; }
+const auctionOf = () => { const a = P.auction(g()); return {calls: a.calls.map(c => c.c), tails: a.calls.map(c => c.tail.length + /[!=$]/.test(c.raw)), odd: a.odd}; }, {rank, state, legal} = Formats;
 function setCalls(calls) {
   const d = val('Dealer') || 'N'; if (!val('Dealer')) P.set(doc, g(), 'Dealer', d); P.setCalls(doc, g(), calls); if (!state(calls).over || legal(calls)) return;
   const c = Formats.contract({calls, dealer: d}); P.set(doc, g(), 'Contract', c ? c.level + (c.strain === 'N' ? 'NT' : c.strain) + c.dbl : 'Pass'); P.set(doc, g(), 'Declarer', c ? c.by : ''); const t = P.tag(g(), 'Play'); if (t && c && !/\S/.test(t.after)) P.set(doc, g(), 'Play', Formats.next(c.by));

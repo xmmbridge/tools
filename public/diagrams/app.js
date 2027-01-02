@@ -9,16 +9,30 @@ function problems(b) {
   const out = [], seen = {}, full = SEATS.split('').filter(s => b.hands[s]); for (const s of full) b.hands[s].forEach((t, i) => { for (const c of t) if (c !== 'X') { const k = 'SHDC'[i] + c; (seen[k] ||= []).push(s); } });
   const dup = Object.keys(seen).filter(k => seen[k].length > 1), n = full.map(s => [s, b.hands[s].join('').length]), same = new Set(n.map(x => x[1])).size === 1;
   if (dup.length) out.push(`${dup.map(show).join(' ')} ${dup.length > 1 ? 'appear' : 'appears'} twice.`); const over = n.filter(x => x[1] > 13 || (b.pic && !same && x[1] !== 13)); if (over.length) out.push(over.map(x => `${Draw.NAME[x[0]]} has ${x[1]} cards`).join(', ') + '.');
-  if (b.doubt && b.doubt.length) out.push(`Hard to read: ${b.doubt.map(d => `${Draw.NAME[d[0]]}'s ${show(d.slice(1))}`).join(', ')}.`); return out;
+  if (b.doubt && b.doubt.length) out.push(`Hard to read: ${b.doubt.map(d => `${Draw.NAME[d[0]]}'s ${show(d.slice(1))}`).join(', ')}.`); const bad = Formats.legal(b.calls); if (bad) out.push(bad); if (b.odd && b.odd.length) out.push(`Not understood in the auction: ${b.odd.slice(0, 4).join(' ')}.`); if (!o.show && !b.calls.length && !o.ask) out.push('The picture is set to auction only. Enter some calls to see it.'); return out;
 }
 function paint() {
   const b = boards[cur]; if (!b) return; const r = Draw.render(b, o, SCALE); r.canvas.style.width = r.w + 'px'; r.canvas.setAttribute('role', 'img'); r.canvas.setAttribute('aria-label', SEATS.split('').filter(s => b.hands[s] && o.show.includes(s)).map(s => `${Draw.NAME[s]} ${b.hands[s].map(x => x || 'void').join(', ')}`).join('; '));
   $('stage').className = o.paper === 'light' ? 'dark' : o.paper === 'clear' ? 'clear' : ''; $('stage').replaceChildren(r.canvas); b.cv = r.canvas;
   const p = problems(b); say((b.pic ? (p.length ? 'Check this against your picture. ' : 'Read from your picture. Give it a quick check. ') : '') + p.join(' '));
 }
+// The bidding box. Calls go in from the dealer; the table on screen mirrors the one in the picture
+const SUITS = {S: '♠', H: '♥', D: '♦', C: '♣', N: 'NT'}, face = c => c === 'P' ? 'Pass' : c[0] === 'X' ? c : `${c[0]}<i class="${/[HD]/.test(c[1]) ? 'r' : ''}">${SUITS[c[1]]}</i>`, said = c => c === 'P' ? 'Pass' : c === 'X' ? 'Double' : c === 'XX' ? 'Redouble' : c[0] + ' ' + {S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs', N: 'notrump'}[c[1]];
+function bidding() {
+  const b = boards[cur], cols = 'WNES', s = Formats.state(b.calls), kind = c => c === 'P' ? 'p' : c === 'X' ? 'x' : c === 'XX' ? 'xx' : '', was = document.activeElement && document.activeElement.dataset.c;
+  $('calls').innerHTML = [...cols].map(x => `<span class="h${b.vul === 'Both' || (b.vul !== 'None' && b.vul.includes(x)) ? ' v' : ''}">${Draw.NAME[x]}</span>`).join('') + '<span></span>'.repeat(Math.max(0, cols.indexOf(b.dealer || 'N'))) + b.calls.map((c, i) => `<button data-i="${i}" class="${kind(c)}" aria-label="${said(c)}. Go back to here">${face(c)}</button>`).join('') + (s.over ? '' : '<span>?</span>');
+  let t = ''; for (let l = 1; l < 8; l++) for (const x of 'NSHDC') t += `<button data-c="${l}${x}" aria-label="${said(l + x)}" ${Formats.rank(l + x) <= s.hi ? 'disabled' : ''}>${face(l + x)}</button>`;
+  $('box').innerHTML = s.over ? '<button class="b full" data-c="-">Change the last call</button><button class="b full" data-c="0">Clear auction</button>' : t + `<div class="last"><button class="p" data-c="P">Pass</button><button class="x" data-c="X" aria-label="Double" ${s.dbl ? '' : 'disabled'}>X</button><button class="xx" data-c="XX" aria-label="Redouble" ${s.rdbl ? '' : 'disabled'}>XX</button><button class="p" data-c="end">All pass</button><button class="b" data-c="-" aria-label="Remove the last call" ${b.calls.length ? '' : 'disabled'}>⌫</button></div>${b.calls.length ? '<button class="b full" data-c="0">Clear auction</button>' : ''}`;
+  if (was) { const k = $('box').querySelector(`[data-c="${was}"]:not(:disabled)`); if (k) k.focus({preventScroll: true}); }
+}
+function setCalls(calls) { const b = boards[cur]; if (calls.length && !b.dealer) b.dealer = $('e-dealer').value = 'N'; if (calls.length > b.calls.length) reveal(b); b.calls = calls; b.odd = []; $('e-calls').value = calls.join(' '); paint(); bidding(); }
+// Entering an auction turns it on in the picture, once for each hand
+function reveal(b) { if (b.shown) return; b.shown = true; if (!o.auction) { o.auction = $('o-auction').checked = true; Draw.saveStyle(o); } }
+$('box').onclick = e => { const k = e.target.closest('button'); if (!k) return; const c = k.dataset.c, a = boards[cur].calls; if (c === 'end') { const x = [...a]; while (!Formats.state(x).over) x.push('P'); setCalls(x); } else setCalls(c === '0' ? [] : c === '-' ? a.slice(0, -1) : [...a, c]); };
+$('calls').onclick = e => { const k = e.target.closest('button'); if (k) setCalls(boards[cur].calls.slice(0, +k.dataset.i + 1)); };
 function fill() {
   const b = boards[cur]; for (const s of SEATS) $('e-' + s).value = b.hands[s] ? b.hands[s].map(x => x.replace(/X/g, 'x')).join('.') : ''; $('e-board').value = b.board; $('e-lead').value = b.lead; $('e-dealer').value = b.dealer; $('e-vul').value = b.vul; $('e-calls').value = b.calls.join(' ');
-  $('src').hidden = !b.pic; if (b.pic) $('src').src = b.pic; $('nav').hidden = $('all').hidden = boards.length < 2; $('all').textContent = `Save all ${boards.length} pictures`; $('pick').innerHTML = boards.map((x, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${x.board ? 'Board ' + String(x.board).replace(/[<&]/g, '') : 'Hand ' + (i + 1)} (${i + 1} of ${boards.length})</option>`).join(''); paint();
+  $('src').hidden = !b.pic; if (b.pic) $('src').src = b.pic; $('nav').hidden = $('all').hidden = boards.length < 2; $('all').textContent = `Save all ${boards.length} pictures`; $('pick').innerHTML = boards.map((x, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${x.board ? 'Board ' + String(x.board).replace(/[<&]/g, '') : 'Hand ' + (i + 1)} (${i + 1} of ${boards.length})</option>`).join(''); paint(); bidding();
 }
 function load(list) { boards = list; cur = 0; fill(); }
 function text(t) { if (!t.trim()) return; const r = Formats.read(t); if (!r.length) return say('No hand found in that text. Paste PBN, LIN or a BBO hand link.'); load(r); toast(r.length > 1 ? `${r.length} boards found` : 'Hand found'); }
@@ -47,10 +61,12 @@ $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; fi
 $('paste').onclick = async () => { try { for (const i of await navigator.clipboard.read()) { const t = i.types.find(x => x.startsWith('image/')); if (t) return picture(await i.getType(t)); if (i.types.includes('text/plain')) { const s = await (await i.getType('text/plain')).text(); $('text').value = s; return text(s); } } say('There\'s nothing to paste yet.'); } catch (e) { $('text').focus(); say('Your browser blocked the button. Press and hold in the box and choose Paste, or use Ctrl+V.'); } };
 
 for (const k in OPTS) { const e = $('o-' + k); if (typeof OPTS[k] === 'boolean') e.checked = o[k]; else e.value = o[k]; e.onchange = () => { o[k] = typeof OPTS[k] === 'boolean' ? e.checked : k === 'size' ? +e.value : e.value; Draw.saveStyle(o); paint(); }; }
-$('ed').addEventListener('input', e => {
-  const b = boards[cur], k = e.target.id.slice(2), v = e.target.value; if (SEATS.includes(k)) { const p = v.split('.'); b.hands[k] = v.trim() ? [0, 1, 2, 3].map(i => Formats.tidy(p[i] || '')) : null; b.doubt = []; }
-  else if (k === 'calls') b.calls = v.split(/[\s,]+/).map(Formats.call).filter(Boolean); else if (k === 'lead') { const t = v.toUpperCase().replace('10', 'T'); b.lead = /^[SHDC][AKQJT2-9]$/.test(t) ? t : ''; } else b[k] = v; paint();
-});
+const typed = e => {
+  if (!e.target.id.startsWith('e-')) return; const b = boards[cur], k = e.target.id.slice(2), v = e.target.value; if (SEATS.includes(k)) { const p = v.split('.'); b.hands[k] = v.trim() ? [0, 1, 2, 3].map(i => Formats.tidy(p[i] || '')) : null; b.doubt = []; }
+  else if (k === 'calls') { const t = v.split(/[\s,]+/).filter(x => x && x !== '?'), c = t.map(Formats.call); b.calls = c.filter(Boolean); b.odd = t.filter((x, i) => !c[i]); if (b.calls.length) { if (!b.dealer) b.dealer = $('e-dealer').value = 'N'; reveal(b); } } else if (k === 'lead') { const t = v.toUpperCase().replace('10', 'T'); b.lead = /^[SHDC][AKQJT2-9]$/.test(t) ? t : ''; } else b[k] = v; paint(); if (k === 'calls' || k === 'dealer' || k === 'vul') bidding();
+};
+$('ed').addEventListener('input', typed); $('au').addEventListener('input', typed);
+$('blank').onclick = () => { $('text').value = ''; load([Formats.blank()]); toast('Blank diagram. Type the hands or enter an auction.'); };
 const go = i => { cur = (i + boards.length) % boards.length; fill(); }; $('prev').onclick = () => go(cur - 1); $('next').onclick = () => go(cur + 1); $('pick').onchange = e => go(+e.target.value);
 function down(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }
 const named = (b, i) => `${b.board ? 'Board ' + String(b.board).replace(/[^\w -]/g, '') : 'Hand ' + (i + 1)}.png`;

@@ -12,6 +12,10 @@ const Formats = (() => {
     let last = -1, dbl = ''; b.calls.forEach((c, i) => { if (/^[1-7]/.test(c)) { last = i; dbl = ''; } else if (c[0] === 'X') dbl = c; }); if (last < 0 || !b.dealer) return null;
     const c = b.calls[last], first = b.calls.findIndex((x, i) => i % 2 === last % 2 && /^[1-7]/.test(x) && x[1] === c[1]); return {level: c[0], strain: c[1], dbl, by: next(b.dealer, first)};
   }
+  // Auction rules: what may be called next, and the first call that isn't legal
+  const rank = c => +c[0] * 5 + 'CDHSN'.indexOf(c[1]);
+  function state(calls) { let hi = 0, who = -1, x = 0, p = 0, bid = false; calls.forEach((c, i) => { if (c === 'P') p++; else { p = 0; if (c === 'X') x = 1; else if (c === 'XX') x = 2; else { hi = rank(c); who = i; x = 0; bid = true; } } }); const n = calls.length, them = bid && (n - who) % 2 === 1; return {hi, over: bid ? p >= 3 : p >= 4, dbl: them && !x && bid, rdbl: bid && !them && x === 1}; }
+  function legal(calls) { for (let i = 0; i < calls.length; i++) { const s = state(calls.slice(0, i)), c = calls[i]; if (s.over || (c === 'X' && !s.dbl) || (c === 'XX' && !s.rdbl) || (/^\d/.test(c) && rank(c) <= s.hi)) return `Call ${i + 1} in the auction isn't legal.`; } return ''; }
   // Fill in the one hand that is missing when the other three are complete
   function complete(b) {
     const gone = SEATS.split('').filter(s => !b.hands[s]), full = s => b.hands[s] && b.hands[s].join('').length === 13 && !b.hands[s].join('').includes('X');
@@ -82,5 +86,5 @@ const Formats = (() => {
     const h = s => b.hands[s] ? b.hands[s].map((x, i) => SUIT[i] + [...x].reverse().join('')).join('') : ''; let o = `st||md|${'SWNE'.indexOf(b.dealer || 'S') + 1}${['S', 'W', 'N', 'E'].map(h).join(',')}|rh||ah|Board ${b.board || 1}|sv|${{NS: 'n', EW: 'e', Both: 'b'}[b.vul] || 'o'}|`;
     o += b.calls.map(c => `mb|${{P: 'p', X: 'd', XX: 'r'}[c] || c}|`).join(''); return o + 'pg||' + (b.lead ? `pc|${b.lead}|` : '');
   }
-  return {SEATS, ORDER, SUIT, next, blank, tidy, call, byNumber, contract, complete, linHand, read, toPBN, toLIN};
+  return {SEATS, ORDER, SUIT, next, blank, tidy, call, byNumber, contract, rank, state, legal, complete, linHand, read, toPBN, toLIN};
 })();
