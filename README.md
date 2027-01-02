@@ -140,6 +140,8 @@ Players join with a code and use their phones as score sheets. A host opens a ro
 - A 6-digit host PIN, shown when the room opens, lets the host carry on from another device. The first device keeps working.
 - A host can link the member list (a Google Sheet, shared with the scorer through the browser). Numbers and names go to the room, and a phone can look up one name at a time. Never put the sheet's link or any member in this repo.
 - The key in `link.js` is meant to be public. Never put a secret key in this repo.
+- The host can ask for the auction too. The bidding box uses the rules in `public/diagrams/formats.js`. The database keeps an auction only if it is legal and ends in the score's contract, and a bad one never stops a score. Auctions are written from the dealer, like `1D P 1S X P P P`.
+- A database that was set up before auctions needs `database/2027-01-auctions.sql` once. Run it before the page goes live.
 - `guide.js` holds the host's and players' guides, at `/room/#host-guide` and `/room/#player-guide`. If you rename a button, change it there too. The test checks.
 - `rules.js` works out the standings and the results site's format. Check it with `node tests/room.js`.
 - Rooms are deleted after 3 days. Results to keep go to the results site, through the same upload box as the scorer.
