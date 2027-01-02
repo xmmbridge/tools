@@ -1,6 +1,6 @@
 // Daily Suit: the day list, Singapore dates, streaks, and that saved moves always play back the same.
 const fs = require('fs'), A = require('assert'), rd = f => fs.readFileSync(__dirname + '/../public/' + f, 'utf8');
-const {facts, Trainer, Suit, D, DAYS, Q} = new Function(rd('suits/solver.js') + rd('trainer/engine.js') + rd('trainer/questions.js') + rd('daily/days.js') + rd('daily/daily.js') + rd('trainer/table.js').match(/function facts\([\s\S]*?\n}\n/)[0] + ';return {facts,Trainer,Suit,D:Daily,DAYS,Q:QUESTIONS}')();
+const {Plan, facts, Trainer, Suit, D, DAYS, Q} = new Function(rd('suits/solver.js') + rd('trainer/engine.js') + rd('trainer/questions.js') + rd('daily/days.js') + rd('daily/daily.js') + rd('trainer/plan.js') + rd('trainer/table.js').match(/function facts\([\s\S]*?\n}\n/)[0] + ';return {Plan, facts,Trainer,Suit,D:Daily,DAYS,Q:QUESTIONS}')();
 A.equal(DAYS.length, 300); const all = DAYS.map(d => d.split(', ')); all.forEach(d => { A.equal(d.length, 4); d.forEach((q, i) => A(/^[AKQJT2-9-]+ [AKQJT2-9-]+ \d+$/.test(q) || / \d+$/.test(q), q)); }); A.equal(new Set(all.flat()).size, 1200, 'a suit repeats');
 // Singapore is 8 hours ahead: midnight there is 16:00 UTC
 A.equal(D.today(Date.UTC(2027, 0, 1, 15, 59)), 0); A.equal(D.today(Date.UTC(2027, 0, 1, 16, 0)), 1); A.equal(D.today(Date.UTC(2027, 0, 2, 15, 59, 59)), 1); A.equal(D.today(Date.UTC(2027, 0, 2, 16)), 2); A.equal(D.left(Date.UTC(2027, 0, 2, 15)), 36e5);
@@ -15,7 +15,7 @@ for (let d = 1; d <= 300; d += 3) for (let k = 0; k < 4; k++) for (let r = 0; r 
   const strip = G => { G.tricks.forEach(t => delete t.moved); return end(G); }; if (r === 2) Suit.reset(); const H = D.redo(deal(d, k), mv); A.equal(strip(H), strip(G), `day ${d} suit ${k} ${mv}`);
   const half = mv.slice(0, 1 + Math.floor(mv.length / 2)), J = D.redo(D.redo(deal(d, k), half), mv.slice(half.length)); A.equal(strip(J), strip(G)); const p = D.points(G); if (G.mistake) { // the layouts behind the two percentages
     const sum = f => G.rows.filter(f).reduce((t, x) => t + x.p, 0), up = G.rows.filter(x => x.best && !x.yours); A(Math.abs(sum(x => x.yours) - G.yours) < 1e-9 && Math.abs(sum(x => x.best) - G.best) < 1e-9, mv); A(up.some(x => x.met) || !G.replay, 'the layout met should be one only the best line wins ' + mv);
-    const every = G.rows.map(x => ({...x, e0: 13 - G.start.join('').length - x.l})), f = facts(every.filter(x => x.best && !x.yours), every); told += !!f; A(!f || f.text && !/undefined|NaN/.test(f.text));
+    const every = G.rows.map(x => ({...x, e0: 13 - G.start.join('').length - x.l})), f = facts(every.filter(x => x.best && !x.yours), every); told += !!f; const say = Plan.steps(...G.start, G.need, G.ideal, G.led); A(say.length && say.length < 6 && say.every(t => /^[A-Z].*\.$/.test(t) && !/undefined|NaN|null|  /.test(t)), say.join(' ')); if (G.mistake.trick === 1 && G.mistake.part === 'lead' && /^Lead /.test(say[0])) A(say[0].includes(G.mistake.hand === 'N' ? 'from dummy' : 'from your hand'), say[0] + JSON.stringify(G.mistake)); A(!f || f.text && !/undefined|NaN/.test(f.text));
   }
   A(G.mistake ? p >= 0 && p <= 80 : p === 100); right += p === 100; n++;
 }

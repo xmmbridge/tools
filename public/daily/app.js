@@ -35,9 +35,9 @@ Table.draw = () => {
 };
 Table.end = () => {
   const d = S.days[day], q = D.suits(day)[k]; if (!looking && d.s.length === k) { d.s.push(D.points(G)); save(); }
-  const parts = verdict(), p = d.s[k]; parts.splice(1, 0, el('p', 'pts', plural(p, 'point'))); if (G.rows) parts.push(why()); const acts = el('div', 'acts');
+  const parts = verdict(), p = d.s[k]; parts.splice(1, 0, el('p', 'pts', plural(p, 'point'))); if (G.rows) { const o = el('ol'); o.append(...Plan.steps(G.start[0], G.start[1], G.need, G.ideal, G.led).map(t => el('li', '', t))); parts.push(el('h2', '', 'The best line, step by step'), o, why()); } const acts = el('div', 'acts');
   if (looking) acts.append(btn('Back to my result', () => { looking = false; results(); scrollTo({ top: 0 }); }, 'main')); else acts.append(btn(k < 3 ? `Next: ${NAMES[k + 1]}` : 'See my result', () => { if (k < 3) suit(); else results(); scrollTo({ top: 0 }); }, 'main'));
-  if (G.mistake && G.replay) { const list = el('div'), b = btn('Show the best line', () => { list.hidden = !list.hidden; b.textContent = list.hidden ? 'Show the best line' : 'Hide the best line'; }); list.hidden = true; list.append(line(G.replay)); acts.append(b); parts.push(acts, list); } else parts.push(acts);
+  if (G.mistake && G.replay) { const list = el('div'), b = btn('See it on these cards', () => { list.hidden = !list.hidden; b.textContent = list.hidden ? 'See it on these cards' : 'Hide the play'; }); list.hidden = true; list.append(line(G.replay)); acts.append(b); parts.push(acts, list); } else parts.push(acts);
   const a = el('a', '', 'Try it again in the trainer'); a.href = `/trainer/#${q.n}/${q.s}/${q.need}`; a.target = '_blank'; acts.append(a); $('res').replaceChildren(...parts);
 };
 function look(i) { k = i; looking = true; view('play'); start(S.days[day].m[i]); if (!G.over) { looking = false; return results(); } trick = G.tricks.at(-1); Table.end(); draw(); scrollTo({ top: 0 }); }
