@@ -70,8 +70,9 @@ The lead stays with the hand that won the last trick. The side entry button move
 - After a wrong line, `Explain.of(G)` in `trainer/explain.js` gives both lines in words and every layout either line wins, as plain data. `explained()` in `trainer/table.js` draws it. The layouts come from `G.rows` in `trainer/engine.js`. `literal()` there decides what the student's line would do in the other layouts.
 - `docs/suit-explanations.md` tells another app how to use the same explanation.
 - `trainer/plan.js` turns the solver's plan for the whole suit into words, one step a trick.
+- How everyone did: when a day is finished, `everyone.js` sends the day, the four scores and a random id to the database, and gets back the averages. `database/daily.sql` is all of it, in the same Supabase project as Phone scoring; check changes with `database/test_daily.py`. Only days played on their own day count, once per browser. Without the database the page works as before.
 - `daily.js` works out dates, points, levels and streaks. Check it with `node tests/daily.js`.
-- Every card played is saved in the browser, so a half-played suit carries on after a reload. Nothing is sent anywhere. Changing `trainer/engine.js` can make an old result play back differently.
+- Every card played is saved in the browser, so a half-played suit carries on after a reload. Changing `trainer/engine.js` can make an old result play back differently.
 
 ## Hand diagram maker
 
