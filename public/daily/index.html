@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Suit | xmmbridge tools</title>
+<meta name="description" content="Four suit combinations a day, the same for everyone. What's your declarer level?">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/shared/fonts.css">
+<style>
+:root{--bg:#1c4631;--deep:#123324;--ink:#f5f3ea;--soft:#c3d3c4;--go:#ffd34d;--line:#3b6a50}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+header>div,main{max-width:1080px;margin:auto;padding-inline:16px}header{background:var(--deep);padding:6px 0 12px}
+a{color:var(--ink)}#home{min-height:40px;display:inline-flex;align-items:center}h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;font-weight:800;margin:0 0 10px}h2{font-size:22px;line-height:1.2;font-weight:800;margin:0}p{margin:0;max-width:60ch}
+button,input,select{font:inherit}button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--line);color:var(--ink);font-weight:600;cursor:pointer}button:disabled{cursor:default;opacity:.45}:focus-visible{outline:3px solid var(--go);outline-offset:2px}.main{background:var(--go);color:#221b00}
+main{padding-block:16px 36px}#play{display:grid;gap:16px}#goal{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}#goal b{font-size:clamp(22px,3vw,28px);font-weight:800}#goal span{color:var(--soft)}
+#table{background:var(--deep);border-radius:14px;padding:14px 10px;display:grid;gap:10px;justify-items:center}.who{font-size:14px;color:var(--soft);text-align:center;margin-bottom:5px}.on .who{color:var(--go);font-weight:600}
+.hand{display:flex;justify-content:center;gap:5px;min-height:64px}.c{width:46px;height:64px;min-height:0;padding:0;border-radius:6px;background:#fff;color:#16211b;font-weight:800;font-size:25px;line-height:1;display:grid;place-content:center;gap:3px;justify-items:center;opacity:1}.c small{font-size:17px;font-weight:400}
+.hand button.c:disabled{background:#b9c6bd;opacity:1}.hand button.c:not(:disabled):hover{transform:translateY(-4px)}.void{align-self:center;color:var(--soft)}
+#mid{display:grid;grid-template-columns:70px 54px 70px;grid-template-areas:". n ." "w . e" ". s .";gap:4px 12px;justify-items:center;align-items:center;min-height:200px}#mid>div{display:grid;justify-items:center;font-size:14px;color:var(--soft)}#mid .c{width:42px;height:58px;font-size:23px}#mid .win{outline:3px solid var(--go)}#mid .red{color:#c8102e}
+#say{text-align:center;font-weight:600;font-size:18px;min-height:1.45em}#hn,#hs{display:grid;justify-items:center;width:100%}.cross{background:var(--go);color:#221b00;width:100%;max-width:330px;padding-inline:8px;white-space:nowrap}#cn{margin-top:10px}#cs{margin-bottom:10px}.cross.off{visibility:hidden}
+#res{display:grid;gap:12px;align-content:start}#res h2.y{color:#9fe67f}#res h2.n{color:#ffb3ab}.odds{display:flex;gap:10px}.odds div{flex:1;background:var(--deep);border-radius:10px;padding:10px 14px}.odds b{display:block;font-size:26px;font-weight:800}.acts{display:flex;flex-wrap:wrap;gap:8px}.acts a{min-height:44px;display:inline-flex;align-items:center;padding-inline:6px}
+
+ol{margin:0;padding-left:24px;display:grid;gap:6px}ul{list-style:none;margin:0;padding:0}.soft{color:var(--soft);font-size:15px}
+#fp,#done{display:grid;gap:26px}.today{background:var(--deep);border-radius:14px;padding:20px 18px;display:grid;gap:12px;justify-items:start;align-content:start}.today h2{font-size:clamp(30px,5vw,44px);line-height:1.05}.today .main,#done .main{min-height:54px;font-size:19px;padding-inline:24px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats div{background:var(--deep);border-radius:10px;padding:10px 14px;font-size:15px;color:var(--soft);line-height:1.3}.stats b{display:block;font-size:30px;line-height:1.15;color:var(--ink);font-weight:800}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}#week li{display:grid;justify-items:center;background:var(--deep);border-radius:8px;padding:6px 2px;font-size:14px;color:var(--soft)}#week b{color:var(--ink);font-size:16px;min-height:1.45em}#week .now{outline:2px solid var(--go)}
+.list{display:grid;gap:6px;margin-top:10px}.list button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--deep);font-weight:400;min-height:50px;padding-inline:14px}.list button:hover{background:#0e291c}.list b{font-weight:800}.sc{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#steps{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#steps li{background:var(--deep);border-radius:8px;padding:6px 4px;display:flex;justify-content:center;gap:6px;font-size:15px;min-height:36px;align-items:center}#steps .now{background:var(--go);color:#221b00;font-weight:600}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.bar button{min-height:40px}
+.pts{font-size:26px;font-weight:800;line-height:1.1}.cards{display:flex;gap:6px;align-items:baseline;font-weight:600;letter-spacing:.03em;flex-wrap:wrap}.cards small{letter-spacing:0;font-weight:400;color:var(--soft);font-size:13px}#rows b{min-width:66px}#rows .cards{column-gap:6px;row-gap:0;line-height:1.3}
+#lvl{font-size:clamp(40px,9vw,68px);font-weight:800;line-height:1;color:var(--go)}#big{font-size:20px}#big b{font-size:28px;font-weight:800}#txt{width:100%;min-height:110px;font:inherit;border-radius:8px;padding:10px;border:0}#copied:empty,#ds:empty,#last:empty{display:none}
+@media(min-width:860px){#fp,#done{grid-template-columns:1fr 1fr;column-gap:36px;align-items:start}.today{padding:28px}}
+@media(min-width:860px){#play{grid-template-columns:minmax(0,1fr) 380px;column-gap:28px}#stepw,#goal{grid-column:1/-1}#table{padding:18px}.hand{min-height:78px}.hand .c{width:56px;height:78px;font-size:30px}.hand .c small{font-size:20px}}
+@media(max-width:420px){.hand{gap:3px}.c{width:42px;height:60px}}
+@media(prefers-reduced-motion:no-preference){.hand button.c{transition:transform .12s}}
+</style></head><body>
+<header><div><a id="home" href="/">← All tools</a><h1>Daily Suit</h1></div></header>
+<main>
+<div id="front"><div id="fp"><section class="today"><p class="soft" id="when"></p><h2>What’s your declarer level?</h2><p><b id="no"></b>: four suits to play, from easy to hard, then a safety play. They’re the same for everyone, and you get one try at each.</p><p id="last" style="font-weight:600"></p><button class="main" id="go"></button><p class="soft" id="next"></p></section>
+<section><h2>Your week</h2><ul id="week"></ul><div class="stats" style="margin-top:10px"><div><b id="wk"></b><span id="wkt"></span></div><div><b id="run"></b><span id="runt"></span></div></div><p class="soft" style="margin-top:10px">Your scores are kept in this browser only. Another phone or computer starts from zero.</p></section>
+<section id="past"><h2>Past days</h2><ul id="days" class="list"></ul><button id="more" style="margin-top:8px">Show older days</button></section></div></div>
+<div id="play" hidden><div id="stepw"><div class="bar"><span id="which" class="soft"></span><button class="front">Leave for now</button></div><ol id="steps" style="list-style:none;padding:0"></ol></div><div id="goal"><b id="need"></b><span id="won"></span></div>
+<div id="table"><div id="hn"><div class="who">Dummy</div><div class="hand"></div><button class="cross" id="cn">↑ Go to dummy with a side entry</button></div><div id="mid"></div><div id="hs"><button class="cross" id="cs">↓ Go back to declarer with a side entry</button><div class="hand"></div><div class="who" style="margin:5px 0 0">You (declarer)</div></div><p id="say" role="status"></p></div>
+<div id="res"></div></div>
+<div id="done" hidden><section class="today"><p class="soft" id="dno"></p><p>Your declarer level</p><p id="lvl"></p><p id="big"><b id="tot"></b> out of 400</p><p id="up" class="soft"></p><p id="ds"></p><button class="main" id="share">Share my result</button><p id="copied" role="status"></p><textarea id="txt" aria-label="Your result" readonly hidden></textarea></section>
+<section><h2>Your four suits</h2><ul id="rows" class="list"></ul><p class="soft" style="margin-top:10px">Tap a suit to see what happened and the best line. 🟩 best line, 🟨 close, 🟥 a long way off.</p><p class="soft" id="next2" style="margin-top:10px"></p><div class="acts" style="margin-top:12px"><button class="front">Daily Suit home</button><a href="/trainer/">Practise more in the trainer</a></div></section></div>
+</main>
+<script src="../suits/solver.js"></script><script src="../trainer/engine.js"></script><script src="../trainer/table.js"></script><script src="days.js"></script><script src="daily.js"></script><script src="app.js"></script>
+</body></html>
